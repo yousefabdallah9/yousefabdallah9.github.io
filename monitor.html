@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notenbank-Monitor, Yousef Abdallah</title>
+<meta name="description" content="Vergleicht geldpolitische Mitteilungen von Fed, EZB und SNB Satz für Satz, mit Ton-Score, Zinsverlauf und Backtest seit 2011.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f6f6f8,#141625);--card:light-dark(#ffffff,#171a2a);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5f5b57,#a3a2b3);--line:light-dark(#e6e3df,#272a3b);--acc:light-dark(#1d2bd8,#8b93ff);--hawk:light-dark(#c1121f,#ff6f6f);--dove:light-dark(#1d2bd8,#8b93ff);--neu:light-dark(#8a8f99,#7d8390);--insbg:light-dark(#fde4e3,#4b1d24);--delbg:light-dark(#e3e6ff,#232a5c);--soft:light-dark(#efeff3,#1e2133)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1.3}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.small{font-size:13px;color:var(--mute)}
+.lbl{font-size:13px;color:var(--mute);font-weight:500}
+button,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+.btn{min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:500}
+.btn:hover:not([disabled]){border-color:var(--mute)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mute);cursor:help;position:relative;vertical-align:1px;margin-left:4px}
+.info:hover::after,.info:focus::after{content:attr(data-tip);position:absolute;left:50%;top:24px;transform:translateX(-50%);width:240px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:400;line-height:1.45;padding:10px 12px;border-radius:8px;z-index:20;text-align:left}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-bank="fed">
+
+<style>.zur{display:block;padding:10px 20px;font:500 14px/1.5 Inter,system-ui,sans-serif;background:#0c1533;color:#fff;text-decoration:none}.zur:hover{text-decoration:underline}.zur:focus-visible{outline:2px solid #e6cfa2;outline-offset:-4px}</style>
+<a class="zur" href="./">← Yousef Abdallah</a>
+<style>
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .row1{display:flex;align-items:center;gap:16px;min-height:62px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Spectral,Georgia,serif;font-weight:600;font-size:20px;color:var(--ink);text-decoration:none;margin-right:auto}
+.seg{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:10px}
+.seg button{border:0;background:none;border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bar .row2{display:flex;gap:4px;overflow-x:auto;border-top:1px solid var(--line);padding-block:4px}
+.bar .row2 a{flex:none;padding:8px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;font-size:14px}
+.bar .row2 a:hover{background:var(--soft);color:var(--ink)}
+.bar .row2 .stand{margin-left:auto;flex:none;align-self:center;font-size:13px;color:var(--mute);padding-left:12px}
+body:not([data-bank=fed]) .fedonly{display:none!important}
+.bar .row2{scrollbar-width:none}.bar .row2::-webkit-scrollbar{display:none}
+@media(max-width:700px){.bar{position:static}.bar .row2 .stand{display:none}.brand span{font-size:17px}html{scroll-padding-top:12px}.chg .row{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<nav class="bar" aria-label="Navigation">
+ <div class="wrap row1">
+  <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--acc)"/><path d="M7 21h16M8.5 19v-6m4.5 6v-6m4 6v-6m4.5 6v-6M6.5 11.5 15 7l8.5 4.5z" stroke="#fff" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-i="brand">Notenbank-Monitor</span></a>
+  <div class="seg" id="banks" role="tablist" aria-label="Notenbank"><button type="button" role="tab" data-b="fed" aria-selected="true">Fed</button><button type="button" role="tab" data-b="ecb" aria-selected="false">EZB</button><button type="button" role="tab" data-b="snb" aria-selected="false">SNB</button></div>
+  <div class="seg" id="langs" role="tablist" aria-label="Sprache"><button type="button" role="tab" data-l="de" aria-selected="true">DE</button><button type="button" role="tab" data-l="en" aria-selected="false">EN</button><button type="button" role="tab" data-l="fr" aria-selected="false">FR</button></div>
+ </div>
+ <div class="wrap row2"><a href="#vergleich" data-i="navCmp">Vergleich</a><a class="fedonly" href="#ausblick" data-i="navDots">Projektionen</a><a class="fedonly" href="#backtest" data-i="navBt">Backtest</a><a href="#eigener-text" data-i="navOwn">Textanalyse</a><a href="#methodik" data-i="navMeth">Methodik</a><span class="stand" id="stand"></span></div>
+</nav>
+
+<style>
+.hero{padding-block:clamp(30px,4.5vw,56px) 22px;background:linear-gradient(180deg,var(--panel),var(--bg))}
+.kicker{font-size:14px;font-weight:600;color:var(--acc);margin:0 0 14px}
+.hero p.sub{color:var(--mute);max-width:68ch;margin:14px 0 0;font-size:17px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.kpi .big{font-family:Spectral,Georgia,serif;font-weight:600;font-size:clamp(28px,3vw,36px);line-height:1.1;margin:8px 0 6px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.badge.h{color:var(--hawk);background:color-mix(in srgb,var(--hawk) 11%,transparent)}
+.badge.d{color:var(--dove);background:color-mix(in srgb,var(--dove) 11%,transparent)}
+.gwrap{display:flex;align-items:center;gap:14px}
+.gwrap svg{width:110px;flex:none}
+.chartcard{margin-top:14px}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+#chart{width:100%;height:300px;display:block;margin-top:8px}
+#chart .m{cursor:pointer}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:8px;line-height:1.4;opacity:0;transition:opacity .12s;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin-top:12px;scroll-snap-type:x proximity}
+.chip{flex:none;scroll-snap-align:start;min-width:124px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;cursor:pointer;line-height:1.35}
+.chip b{display:block;font-size:15px;margin-bottom:2px}
+.chip span{font-size:13px;color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:760px){.guide{grid-template-columns:minmax(0,1fr)}}
+.guide div{display:flex;gap:12px;align-items:flex-start}
+.guide i{flex:none;font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.guide b{display:block;font-size:15px}
+.guide span{font-size:14px;color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+<header class="hero" id="top">
+ <div class="wrap">
+  <p class="kicker" id="kicker"></p>
+  <h1 id="heroT"></h1>
+  <p class="sub" id="heroS"></p>
+  <div class="kpis" id="kpis"></div>
+  <div class="card chartcard">
+   <div class="chead"><h3 id="chartT"></h3><span class="small" data-i="chartHint"></span></div>
+   <div style="position:relative"><svg id="chart" role="img" aria-label="Zins und Ton-Score je Sitzung"></svg><div id="tip" role="status"></div></div>
+   <div class="chips" id="chips" role="group" aria-label="Sitzung"></div>
+  </div>
+  <div class="guide">
+   <div><i>1</i><p style="margin:0"><b data-i="g1"></b><span data-i="g1d"></span></p></div>
+   <div><i>2</i><p style="margin:0"><b data-i="g2"></b><span data-i="g2d"></span></p></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.sec{padding-block:clamp(36px,4.5vw,64px)}
+.shead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.shead p{margin:8px 0 0;max-width:70ch}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.ctrl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.cmp{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:10px;width:max-content;max-width:100%}
+.tabs button{border:0;background:none;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.chg{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.chg .top{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.chg .row{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;font-size:15px;line-height:1.6;padding:3px 0}
+.chg .row .k{font-size:12px;color:var(--mute);font-weight:600;padding-top:3px}
+.chg .old{color:var(--mute)}
+del{background:var(--delbg);text-decoration:line-through;border-radius:3px;padding:0 2px;color:var(--ink)}
+ins{background:var(--insbg);text-decoration:none;border-radius:3px;padding:0 2px}
+.full p{margin:0 0 14px;font-family:Spectral,Georgia,serif;font-size:18px;line-height:1.65}
+.sig{border-bottom:2px solid;padding-bottom:1px}
+.sig.h{border-color:var(--hawk)}.sig.d{border-color:var(--dove)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.side{display:flex;flex-direction:column;gap:14px}
+.scorebox{display:flex;gap:16px;align-items:center}
+.scorebox svg{width:140px;flex:none}
+.num{font-family:Spectral,Georgia,serif;font-size:46px;font-weight:600;line-height:1}
+.bars>div{display:grid;grid-template-columns:8em minmax(0,1fr) 2.8em;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+.bars>div>span:last-child{text-align:right}
+.track{height:8px;background:var(--soft);border-radius:4px;position:relative}
+.track i{position:absolute;top:0;bottom:0;border-radius:4px}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--neu)}
+.dis{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.dis li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.note{font-size:15px;line-height:1.6;margin:8px 0 0}
+.ai .out{margin-top:12px;font-size:15px}
+.ai .out p{margin:0 0 10px}
+.ai .out ul{list-style:none;padding:0;margin:6px 0 12px}
+.ai .out li{padding:8px 0;border-top:1px solid var(--line)}
+.ai .out li b{display:block;font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.copied{font-size:13px;color:var(--acc);margin-left:8px}
+details.minor{border:0;background:none;padding:0;margin-top:6px}
+details.minor summary{padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-weight:500;font-size:14px;margin-bottom:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+</style>
+<section class="sec" id="vergleich">
+ <div class="wrap">
+  <div class="shead">
+   <div><h2 id="cmpTitle"></h2><p class="small" id="cmpSub"></p><p class="small" id="calib" hidden style="color:var(--hawk)"></p></div>
+   <div class="ctrl">
+    <button class="btn" id="prev" type="button">‹ <span data-i="prev"></span></button>
+    <button class="btn" id="next" type="button"><span data-i="next"></span> ›</button>
+    <label><span data-i="cmpWith"></span><select id="selA"></select></label>
+   </div>
+  </div>
+  <div class="cmp">
+   <div class="card">
+    <div class="mhead">
+     <div class="tabs" role="tablist"><button role="tab" id="tChg" aria-selected="true" type="button" data-i="tChg"></button><button role="tab" id="tFull" aria-selected="false" type="button" data-i="tFull"></button></div>
+     <span class="small" id="cnt"></span>
+    </div>
+    <div id="view"></div>
+   </div>
+   <aside class="side">
+    <div class="card" id="scoreCard"></div>
+    <div class="card ai" hidden>
+     <h3 data-i="aiT"></h3>
+     <p class="small" style="margin:6px 0 14px" data-i="aiD"></p>
+     <button class="btn pri" id="aiGo" type="button" data-i="aiGo"></button>
+     <div class="out" id="aiOut" aria-live="polite"></div>
+    </div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+#dots,#hist,#scat{width:100%;display:block}
+#dots{height:260px}#hist,#scat{height:220px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.facts b{display:block;font-family:Spectral,Georgia,serif;font-weight:600;font-size:28px;line-height:1.1;margin-bottom:4px}
+.facts span{font-size:13px;color:var(--mute)}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+.prose p{margin:0 0 12px;font-size:15px;line-height:1.65}
+</style>
+<section class="sec alt fedonly" id="ausblick">
+ <div class="wrap">
+  <div class="shead"><div><h2><span data-i="dotsT"></span> <span class="info" tabindex="0" id="tipDots">?</span></h2><p class="small" data-i="dotsS"></p></div></div>
+  <div class="two">
+   <div class="card"><svg id="dots" role="img" aria-label="FOMC Median-Projektionen"></svg></div>
+   <div class="card prose"><h3 style="margin-bottom:12px" data-i="dotsH"></h3><p data-i="dotsP1"></p><p data-i="dotsP2"></p><p class="small" data-i="dotsSrc"></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="sec fedonly" id="backtest">
+ <div class="wrap">
+  <div class="shead"><div><h2 data-i="btT"></h2><p class="small" data-i="btS"></p></div></div>
+  <div class="two">
+   <div class="card">
+    <div class="chead"><h3 data-i="btHist"></h3><span class="small" data-i="btExt"></span></div>
+    <svg id="hist" role="img" aria-label="Ton-Score 2011 bis 2026"></svg>
+    <div class="chead" style="margin-top:18px"><h3 data-i="btScat"></h3><span class="legend"><span>● <span data-i="btL1"></span></span><span style="color:var(--hawk)">□ <span data-i="btL2"></span></span></span></div>
+    <svg id="scat" role="img" aria-label="Tonänderung und Renditereaktion"></svg>
+    <p class="small" style="margin:6px 0 0" data-i="btNote"></p>
+   </div>
+   <div class="card prose">
+    <div class="facts" id="facts"></div>
+    <p data-i="btP1"></p><p data-i="btP2"></p><p class="small" data-i="btSrc"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+textarea{width:100%;min-height:180px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:1.55;resize:vertical}
+.ownres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.ownres{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec alt" id="eigener-text">
+ <div class="wrap">
+  <div class="shead"><div><h2 data-i="ownT"></h2><p class="small" data-i="ownS"></p></div></div>
+  <textarea id="own" aria-label="Statement"></textarea>
+  <div class="ctrl" style="margin-top:12px"><button class="btn" id="ownGo" type="button" data-i="ownGo"></button><button class="btn pri" id="ownAi" hidden type="button" data-i="ownAi"></button><button class="btn" id="ownDemo" type="button" data-i="ownDemo"></button></div>
+  <div class="ownres" id="ownRes"></div>
+ </div>
+</section>
+
+<style>
+details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 20px;margin-bottom:10px}
+summary{cursor:pointer;padding:16px 0;font-weight:600;min-height:44px}
+details .in{padding-bottom:18px;font-size:15px;line-height:1.65}
+.lex{columns:2 240px;list-style:none;padding:0;margin:0;font-size:14px}
+.lex li{break-inside:avoid;padding:3px 0}
+.lex b{display:inline-block;width:3.2em}
+footer{padding-block:28px 44px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer a{color:var(--acc)}
+</style>
+<section class="sec" id="methodik">
+ <div class="wrap">
+  <div class="shead"><h2 data-i="methT"></h2></div>
+  <details open><summary data-i="m1T"></summary><div class="in"><p data-i="m1"></p></div></details>
+  <details><summary data-i="m2T"></summary><div class="in"><p data-i="m2"></p></div></details>
+  <details><summary data-i="m3T"></summary><div class="in"><ul class="lex" id="lex"></ul></div></details>
+  <details><summary data-i="m4T"></summary><div class="in"><p id="grenze"></p></div></details>
+ </div>
+</section>
+
+<footer><div class="wrap"><b data-i="foot"></b> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">Federal Reserve</a> · <a href="https://www.ecb.europa.eu/press/govcdec/mopo/html/index.en.html">ECB</a> · <a href="https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions">SNB</a> · <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve">U.S. Treasury</a><br><span data-i="footD"></span></div></footer>
+
+<script>
+{
+const M = [
+ {id:"20251210",d:"10.12.2025",short:"Dez 25",lo:3.5,hi:3.75,ch:-25,vote:"9:3",dis:[["Miran",-1,"Senkung um 50 bp"],["Goolsbee",1,"keine Änderung"],["Schmid",1,"keine Änderung"]],
+  c:"Dritte Senkung in Folge um 25 Basispunkte. Begründet wird sie mit gestiegenen Abwärtsrisiken für die Beschäftigung. Drei Gegenstimmen in beide Richtungen zeigen ein gespaltenes Komitee. Zudem kündigt die Fed Käufe kurzfristiger Treasuries an, um die Reserven ausreichend zu halten.",
+  t:["Available indicators suggest that economic activity has been expanding at a moderate pace. Job gains have slowed this year, and the unemployment rate has edged up through September. More recent indicators are consistent with these developments. Inflation has moved up since earlier in the year and remains somewhat elevated.","The Committee seeks to achieve maximum employment and inflation at the rate of 2 percent over the longer run. Uncertainty about the economic outlook remains elevated. The Committee is attentive to the risks to both sides of its dual mandate and judges that downside risks to employment rose in recent months.","In support of its goals and in light of the shift in the balance of risks, the Committee decided to lower the target range for the federal funds rate by 1/4 percentage point to 3-1/2 to 3-3/4 percent. In considering the extent and timing of additional adjustments to the target range for the federal funds rate, the Committee will carefully assess incoming data, the evolving outlook, and the balance of risks. The Committee is strongly committed to supporting maximum employment and returning inflation to its 2 percent objective.","In assessing the appropriate stance of monetary policy, the Committee will continue to monitor the implications of incoming information for the economic outlook. The Committee would be prepared to adjust the stance of monetary policy as appropriate if risks emerge that could impede the attainment of the Committee's goals. The Committee's assessments will take into account a wide range of information, including readings on labor market conditions, inflation pressures and inflation expectations, and financial and international developments.","The Committee judges that reserve balances have declined to ample levels and will initiate purchases of shorter-term Treasury securities as needed to maintain an ample supply of reserves on an ongoing basis.","Voting for the monetary policy action were Jerome H. Powell, Chair; John C. Williams, Vice Chair; Michael S. Barr; Michelle W. Bowman; Susan M. Collins; Lisa D. Cook; Philip N. Jefferson; Alberto G. Musalem; and Christopher J. Waller. Voting against this action were Stephen I. Miran, who preferred to lower the target range for the federal funds rate by 1/2 percentage point at this meeting; and Austan D. Goolsbee and Jeffrey R. Schmid, who preferred no change to the target range for the federal funds rate at this meeting."]},
+ {id:"20260128",d:"28.01.2026",short:"Jan 26",lo:3.5,hi:3.75,ch:0,vote:"10:2",dis:[["Miran",-1,"Senkung um 25 bp"],["Waller",-1,"Senkung um 25 bp"]],
+  c:"Zinspause. Das Wachstum wird von moderat auf solide hochgestuft, die Arbeitslosenquote zeigt erste Anzeichen einer Stabilisierung. Der Satz zu gestiegenen Abwärtsrisiken für die Beschäftigung ist gestrichen. Miran und Waller wollten weiter senken.",
+  t:["Available indicators suggest that economic activity has been expanding at a solid pace. Job gains have remained low, and the unemployment rate has shown some signs of stabilization. Inflation remains somewhat elevated.","The Committee seeks to achieve maximum employment and inflation at the rate of 2 percent over the longer run. Uncertainty about the economic outlook remains elevated. The Committee is attentive to the risks to both sides of its dual mandate.","In support of its goals, the Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent. In considering the extent and timing of additional adjustments to the target range for the federal funds rate, the Committee will carefully assess incoming data, the evolving outlook, and the balance of risks. The Committee is strongly committed to supporting maximum employment and returning inflation to its 2 percent objective.","In assessing the appropriate stance of monetary policy, the Committee will continue to monitor the implications of incoming information for the economic outlook. The Committee would be prepared to adjust the stance of monetary policy as appropriate if risks emerge that could impede the attainment of the Committee's goals. The Committee's assessments will take into account a wide range of information, including readings on labor market conditions, inflation pressures and inflation expectations, and financial and international developments.","Voting for the monetary policy action were Jerome H. Powell, Chair; John C. Williams, Vice Chair; Michael S. Barr; Michelle W. Bowman; Lisa D. Cook; Beth M. Hammack; Philip N. Jefferson; Neel Kashkari; Lorie K. Logan; and Anna Paulson. Voting against this action were Stephen I. Miran and Christopher J. Waller, who preferred to lower the target range for the federal funds rate by 1/4 percentage point at this meeting."]},
+ {id:"20260318",d:"18.03.2026",short:"Mär 26",lo:3.5,hi:3.75,ch:0,vote:"11:1",dis:[["Miran",-1,"Senkung um 25 bp"]],
+  c:"Weiterhin Pause. Neu erscheint der Nahe Osten als Unsicherheitsfaktor für die US-Wirtschaft. Waller stimmt wieder mit der Mehrheit, nur Miran will noch senken.",
+  t:["Available indicators suggest that economic activity has been expanding at a solid pace. Job gains have remained low, and the unemployment rate has been little changed in recent months. Inflation remains somewhat elevated.","The Committee seeks to achieve maximum employment and inflation at the rate of 2 percent over the longer run. Uncertainty about the economic outlook remains elevated. The implications of developments in the Middle East for the U.S. economy are uncertain. The Committee is attentive to the risks to both sides of its dual mandate.","In support of its goals, the Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent. In considering the extent and timing of additional adjustments to the target range for the federal funds rate, the Committee will carefully assess incoming data, the evolving outlook, and the balance of risks. The Committee is strongly committed to supporting maximum employment and returning inflation to its 2 percent objective.","In assessing the appropriate stance of monetary policy, the Committee will continue to monitor the implications of incoming information for the economic outlook. The Committee would be prepared to adjust the stance of monetary policy as appropriate if risks emerge that could impede the attainment of the Committee's goals. The Committee's assessments will take into account a wide range of information, including readings on labor market conditions, inflation pressures and inflation expectations, and financial and international developments.","Voting for the monetary policy action were Jerome H. Powell, Chair; John C. Williams, Vice Chair; Michael S. Barr; Michelle W. Bowman; Lisa D. Cook; Beth M. Hammack; Philip N. Jefferson; Neel Kashkari; Lorie K. Logan; Anna Paulson; and Christopher J. Waller. Voting against this action was Stephen I. Miran, who preferred to lower the target range for the federal funds rate by 1/4 percentage point at this meeting."]},
+ {id:"20260429",d:"29.04.2026",short:"Apr 26",lo:3.5,hi:3.75,ch:0,vote:"8:4",dis:[["Miran",-1,"Senkung um 25 bp"],["Hammack",1,"gegen Lockerungshinweis"],["Kashkari",1,"gegen Lockerungshinweis"],["Logan",1,"gegen Lockerungshinweis"]],
+  c:"Pause, aber die Inflation gilt nun als erhöht statt etwas erhöht, unter anderem wegen höherer globaler Energiepreise. Hammack, Kashkari und Logan tragen die Pause mit, lehnen aber den Lockerungshinweis im Statement ab. Hier kippt die Stimmung im Komitee.",
+  t:["Recent indicators suggest that economic activity has been expanding at a solid pace. Job gains have remained low, on average, and the unemployment rate has been little changed in recent months. Inflation is elevated, in part reflecting the recent increase in global energy prices.","The Committee seeks to achieve maximum employment and inflation at the rate of 2 percent over the longer run. Developments in the Middle East are contributing to a high level of uncertainty about the economic outlook. The Committee is attentive to the risks to both sides of its dual mandate.","In support of its goals, the Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent. In considering the extent and timing of additional adjustments to the target range for the federal funds rate, the Committee will carefully assess incoming data, the evolving outlook, and the balance of risks. The Committee is strongly committed to supporting maximum employment and returning inflation to its 2 percent objective.","In assessing the appropriate stance of monetary policy, the Committee will continue to monitor the implications of incoming information for the economic outlook. The Committee would be prepared to adjust the stance of monetary policy as appropriate if risks emerge that could impede the attainment of the Committee's goals. The Committee's assessments will take into account a wide range of information, including readings on labor market conditions, inflation pressures and inflation expectations, and financial and international developments.","Voting for the monetary policy action were Jerome H. Powell, Chair; John C. Williams, Vice Chair; Michael S. Barr; Michelle W. Bowman; Lisa D. Cook; Philip N. Jefferson; Anna Paulson; and Christopher J. Waller. Voting against this action were Stephen I. Miran, who preferred to lower the target range for the federal funds rate by 1/4 percentage point at this meeting; and Beth M. Hammack, Neel Kashkari, and Lorie K. Logan, who supported maintaining the target range for the federal funds rate but did not support inclusion of an easing bias in the statement at this time."]},
+ {id:"20260617",d:"17.06.2026",short:"Jun 26",lo:3.5,hi:3.75,ch:0,vote:"12:0",dis:[],
+  c:"Grösster Bruch des Jahres. Das Statement ist komplett neu aufgebaut und viel kürzer. Der Lockerungshinweis zu weiteren Anpassungen ist gestrichen, neu steht dort der Satz, das Komitee werde Preisstabilität liefern. Die Inflation wird mit Angebotsschocks, unter anderem bei Energie, begründet. Einstimmige Pause.",
+  t:["The Federal Open Market Committee approved the following statement for release by a 12-0 vote:","The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee reaffirmed its policy of maintaining ample reserves in the banking system.","Economic activity is expanding at a solid pace despite elevated uncertainty that owes, in part, to the conflict in the Middle East. Productivity growth and capital investment are strong. Job gains have kept pace with the workforce, and the unemployment rate has changed little.","Inflation remains elevated relative to the Committee's 2 percent goal, in part reflecting supply shocks that have driven price increases in certain sectors, including energy. The Committee will deliver price stability."]},
+ {id:"20260729",d:"29.07.2026",short:"Jul 26",lo:3.5,hi:3.75,ch:0,vote:"9:3",dis:[["Hammack",1,"Erhöhung um 25 bp"],["Kashkari",1,"Erhöhung um 25 bp"],["Logan",1,"Erhöhung um 25 bp"]],
+  c:"Text fast unverändert, die Zinsen bleiben gleich. Aber drei Mitglieder wollen bereits erhöhen. Für Marktbeobachter ein deutliches Signal Richtung Zinsschritt nach oben.",
+  t:["The Federal Open Market Committee approved the following statement for release by a 9-3 vote:","The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.","Economic activity is expanding at a solid pace despite elevated uncertainty that owes, in part, to the conflict in the Middle East. Productivity growth and capital investment are strong. Job gains have kept pace with the workforce, and the unemployment rate has changed little.","Inflation remains elevated relative to the Committee's 2 percent goal, in part reflecting supply shocks that have driven price increases in certain sectors, including energy. The Committee will deliver price stability.","Voting against the monetary policy action were Beth M. Hammack, Neel Kashkari, and Lorie K. Logan, who preferred to raise the target range for the federal funds rate by 1/4 percentage point at this meeting."]},
+ {id:"20260916",d:"16.09.2026",short:"Sep 26",lo:3.75,hi:4,ch:25,vote:"12:0",dis:[],
+  c:"Erste Zinserhöhung seit 2023, um 25 Basispunkte und einstimmig. Der Nahe Osten wird zu geopolitischen Entwicklungen verallgemeinert, die Inlandsnachfrage gilt als widerstandsfähig. Der Zinsschritt soll eine schnellere Rückkehr zum Inflationsziel unterstützen.",
+  t:["The Federal Open Market Committee approved the following statement for release by a 12-0 vote:","The Committee decided to raise the target range for the federal funds rate by 1/4 percentage point to 3-3/4 to 4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.","Economic activity is expanding at a solid pace. While uncertainty remains elevated owing, in part, to geopolitical developments, domestic spending has been resilient. Productivity growth is strong, and capital investment is robust. Job gains have kept pace with the workforce, and the unemployment rate has changed little.","Inflation remains elevated. Today's policy action will support a timelier return to the Committee's 2 percent goal. The Committee will deliver price stability."]},
+ {id:"20261028",d:"28.10.2026",short:"Okt 26",lo:3.75,hi:4,ch:0,vote:"10:2",dis:[["Cook",1,"Erhöhung um 25 bp"],["Hammack",1,"Erhöhung um 25 bp"]],
+  c:"Pause nach der Erhöhung. Das Wachstum wird von solide auf stark hochgestuft. Die Fed will mehr Daten abwarten, lässt eine weitere Erhöhung aber klar offen. Cook und Hammack wollten bereits jetzt nachlegen.",
+  t:["The Federal Open Market Committee approved the following statement for release by a 10-2 vote:","The Committee decided to maintain the target range for the federal funds rate at 3-3/4 to 4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.","Economic activity is expanding at a strong pace. While uncertainty remains elevated owing, in part, to geopolitical developments, domestic spending has been resilient. Productivity growth is strong, and capital investment is robust. Job gains have kept pace with the workforce, and the unemployment rate has changed little.","Inflation remains elevated. The accumulation of more information will help the Committee determine the policy stance appropriate to ensure a timely return of inflation to the Committee's 2 percent goal. The Committee will deliver price stability.","Voting against the monetary policy action were Lisa D. Cook and Beth M. Hammack, who preferred to raise the target range for the federal funds rate by 1/4 percentage point at this meeting."]},
+ {id:"20261209",d:"09.12.2026",short:"Dez 26",lo:4,hi:4.25,ch:25,vote:"12:0",dis:[],
+  c:"Zweite Erhöhung um 25 Basispunkte, diesmal wieder einstimmig. Der Text gleicht fast wortgleich dem September-Statement. Wachstum stark, Inflation erhöht, und die Fed betont erneut, sie werde Preisstabilität liefern.",
+  t:["The Federal Open Market Committee approved the following statement for release by a 12-0 vote:","The Committee decided to raise the target range for the federal funds rate by 1/4 percentage point to 4 to 4-1/4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.","Economic activity is expanding at a strong pace. While uncertainty remains elevated owing, in part, to geopolitical developments, domestic spending has been resilient. Productivity growth is strong, and capital investment is robust. Job gains have kept pace with the workforce, and the unemployment rate has changed little.","Inflation remains elevated. Today's policy action will help support a timely return of inflation to the Committee's 2 percent goal. The Committee will deliver price stability."]}
+ /* NEUE SITZUNG HIER EINFÜGEN */
+];
+const NEXT = {d:"26. und 27. Januar 2027", day:new Date(2027,0,27)};
+
+const LEX = [
+ ["will deliver price stability",3],["timely return",2],["timelier return",2],["inflation remains elevated",2],["inflation is elevated",2],["remains somewhat elevated",1],["energy prices",1],["supply shocks",1],["strong pace",2],["solid pace",1],["domestic spending has been resilient",1],["capital investment is robust",1],["capital investment are strong",1],["productivity growth is strong",0.5],["kept pace with the workforce",1],["signs of stabilization",0.5],["little changed",0.5],["changed little",0.5],
+ ["downside risks to employment",-3],["job gains have slowed",-2],["edged up",-1.5],["moderate pace",-1],["remained low",-1],["extent and timing of additional adjustments",-2.5],["balance of risks",-0.5],["risks to both sides",-0.5],["strongly committed to supporting maximum employment",-1],["purchases of shorter-term treasury securities",-1]
+];
+
+const ECB = [
+ {id:"20260205",d:"05.02.2026",short:"Feb 26",lo:2,hi:2,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Zinsen unverändert, Einlagesatz 2,00 %. Die EZB sieht die Inflation mittelfristig beim Ziel von 2 % und die Wirtschaft trotz Handelskonflikten widerstandsfähig. Einen vorgezeichneten Zinspfad gibt es nicht.",
+  t:["The Governing Council today decided to keep the three key ECB interest rates unchanged. Its updated assessment reconfirms that inflation should stabilise at its 2% target in the medium term. The economy remains resilient in a challenging global environment. Low unemployment, solid private sector balance sheets, the gradual rollout of public spending on defence and infrastructure and the supportive effects of the past interest rate cuts are underpinning growth. At the same time, the outlook is still uncertain, owing particularly to ongoing global trade policy uncertainty and geopolitical tensions.","The Governing Council is determined to ensure that inflation stabilises at its 2% target in the medium term. It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.00%, 2.15% and 2.40% respectively."]},
+ {id:"20260319",d:"19.03.2026",short:"Mär 26",lo:2,hi:2,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Weiter 2,00 %. Neu ist der Krieg im Nahen Osten, der laut EZB Aufwärtsrisiken für die Inflation und Abwärtsrisiken für das Wachstum schafft. Die Inflationsprojektion für 2026 steigt auf 2,6 %.",
+  t:["The Governing Council today decided to keep the three key ECB interest rates unchanged. It is determined to ensure that inflation stabilises at the 2% target in the medium term. The war in the Middle East has made the outlook significantly more uncertain, creating upside risks for inflation and downside risks for economic growth. It will have a material impact on near-term inflation through higher energy prices. Its medium-term implications will depend both on the intensity and duration of the conflict and on how energy prices affect consumer prices and the economy.","The Governing Council is well positioned to navigate this uncertainty. Inflation has been at around the 2% target, longer-term inflation expectations are well anchored, and the economy has shown resilience over recent quarters. The incoming information in the period ahead will help the Governing Council assess how the war will affect the inflation outlook and the risks surrounding it. The Governing Council is closely monitoring the situation, and its data-dependent approach will help it set monetary policy as appropriate.","The new ECB staff projections exceptionally incorporate information up to 11 March, a later cut-off date than usual. In the baseline, headline inflation is seen to average 2.6% in 2026, 2.0% in 2027 and 2.1% in 2028. Inflation has been revised up compared with the December projections, especially for 2026. This is because energy prices will be higher owing to the war in the Middle East. For inflation excluding energy and food, staff project an average of 2.3% in 2026, 2.2% in 2027 and 2.1% in 2028. This is also higher than the path in the December projections, mainly owing to higher energy prices feeding into inflation excluding energy and food. Staff expect economic growth to average 0.9% in 2026, 1.3% in 2027 and 1.4% in 2028. This implies a downward revision, especially for 2026, reflecting the global effects of the war on commodity markets, real incomes and confidence. At the same time, low unemployment, solid private sector balance sheets, and public spending on defence and infrastructure should continue to underpin growth.","In line with the Governing Council’s monetary policy strategy commitment to incorporate risks and uncertainty into its decision-making, staff also assessed how the war in the Middle East could affect economic growth and inflation under some alternative illustrative scenarios. These scenarios will be published with the staff projections on the ECB’s website. The scenario analysis suggests that a prolonged disruption in the supply of oil and gas would result in inflation being above, and growth being below, the baseline projections. The implications for medium-term inflation depend crucially on the magnitude of indirect and second-round effects of a stronger and more persistent energy shock.","The Governing Council will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, its interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.00%, 2.15% and 2.40% respectively."]},
+ {id:"20260430",d:"30.04.2026",short:"Apr 26",lo:2,hi:2,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Pause, aber die Risiken haben sich laut EZB verschärft. Die Energiepreise sind stark gestiegen und die kurzfristigen Inflationserwartungen deutlich angezogen. Der Ton wird spürbar besorgter.",
+  t:["The Governing Council today decided to keep the three key ECB interest rates unchanged. While the incoming information has been broadly consistent with the Governing Council’s previous assessment of the inflation outlook, the upside risks to inflation and the downside risks to growth have intensified. The Governing Council is committed to setting monetary policy to ensure that inflation stabilises at the 2% target in the medium term.","The war in the Middle East has led to a sharp increase in energy prices, pushing up inflation and weighing on economic sentiment. The implications of the war for medium-term inflation and economic activity will depend on the intensity and duration of the energy price shock and the scale of its indirect and second-round effects. The longer the war continues and the longer energy prices remain high, the stronger is the likely impact on broader inflation and the economy.","The Governing Council remains well positioned to navigate the current uncertainty. The euro area entered this period of surging energy prices with inflation at around the 2% target, and the economy has shown resilience over recent quarters. Longer-term inflation expectations remain well anchored, although inflation expectations over shorter horizons have moved up significantly.","The Governing Council will closely monitor the situation and follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, its interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.00%, 2.15% and 2.40% respectively."]},
+ {id:"20260611",d:"11.06.2026",short:"Jun 26",lo:2.25,hi:2.25,ch:25,vote:"nicht veröffentlicht",dis:[],
+  c:"Erste Erhöhung um 25 Basispunkte auf 2,25 %. Begründet mit dem Inflationsdruck durch den Krieg. Die Inflationsprojektion für 2026 liegt nun bei 3,0 %, das Wachstum bei 0,8 %.",
+  t:["The Governing Council is committed to setting monetary policy to ensure that inflation stabilises at its 2% target in the medium term. In line with this commitment, it today decided to raise the three key ECB interest rates by 25 basis points. The war in the Middle East is generating inflation pressures, and the decision to raise rates is robust across a range of scenarios mapping out how the shock might evolve and affect the medium-term outlook for the euro area.","In the baseline of the new Eurosystem staff projections, headline inflation is expected to average 3.0% in 2026, 2.3% in 2027 and 2.0% in 2028. For inflation excluding energy and food, the baseline foresees an average of 2.5% in 2026 and 2027 and 2.2% in 2028. Compared with March, staff have revised up their baseline projection for inflation in 2026 and 2027 owing to a higher path for energy prices, which, to some extent, is expected to feed into food, goods and services inflation. The baseline sees economic growth at an average of 0.8% in 2026, 1.2% in 2027 and 1.5% in 2028. This is a downward revision for 2026 and 2027, reflecting a more pronounced impact of the war on commodity markets, real incomes and confidence.","The outlook remains uncertain, with upside risks for inflation and downside risks for economic growth. The full implications of the war for medium-term inflation and growth will depend on the intensity and duration of the energy price shock, as well as the scale of its indirect and second-round effects. This uncertainty is also reflected in the broad range of outcomes for inflation and growth in the updated illustrative scenarios put together by Eurosystem staff. These will be published with the staff projections on the ECB’s website.","With today’s decision, the Governing Council remains well positioned to navigate the uncertainty caused by the war. It will closely monitor the situation and follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The Governing Council decided to raise the three key ECB interest rates by 25 basis points. Accordingly, the interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will be increased to 2.25%, 2.40% and 2.65% respectively, with effect from 17 June 2026."]},
+ {id:"20260723",d:"23.07.2026",short:"Jul 26",lo:2.25,hi:2.25,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Pause bei 2,25 %. Die Energiepreise liegen nahe am Basisszenario vom Juni, die volle Wirkung des Schocks steht laut EZB aber noch aus.",
+  t:["The Governing Council today decided to keep the three key ECB interest rates unchanged. The outlook for energy prices, while highly volatile, currently stands close to the baseline of the June Eurosystem staff projections and well above the levels recorded prior to the conflict in the Middle East. Uncertainty remains high and the full inflationary impact of the energy shock has yet to play out. The Governing Council is therefore closely monitoring the intensity and duration of the shock, as well as its indirect and second-round effects. The Governing Council is committed to setting monetary policy to ensure that inflation stabilises at its 2% target in the medium term.","With today’s decision, the Governing Council remains well positioned to navigate the uncertainty caused by the conflict. It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.25%, 2.40% and 2.65% respectively."]},
+ {id:"20260910",d:"10.09.2026",short:"Sep 26",lo:2.5,hi:2.5,ch:25,vote:"nicht veröffentlicht",dis:[],
+  c:"Zweite Erhöhung auf 2,50 %. Die Inflation soll für längere Zeit deutlich über dem Ziel bleiben, die Projektionen für 2027 und 2028 werden angehoben.",
+  t:["The Governing Council today decided to raise the three key ECB interest rates by 25 basis points. The conflict in the Middle East continues to generate inflation pressures, and inflation is set to remain well above target for an extended period. Today’s decision underscores the Governing Council’s commitment to setting monetary policy to ensure that inflation stabilises at its 2% target in the medium term.","The baseline of the new ECB staff projections sees headline inflation averaging 3.0% in 2026, 2.5% in 2027 and 2.1% in 2028. For inflation excluding energy and food, the baseline foresees 2.5% in 2026, 2.6% in 2027 and 2.3% in 2028. Compared with June, the baseline projection for inflation in 2026 is unchanged, while it has been revised up for 2027 and 2028. The baseline projection for economic growth is 0.9% for 2026, 1.4% for 2027 and 1.5% for 2028. This is an upward revision for both 2026 and 2027, mainly reflecting the greater than expected resilience of the euro area economy.","The outlook remains highly uncertain, with risks to the upside for inflation and to the downside for economic growth. In relation to the energy shock, the updated scenarios put together by staff illustrate the broad range of outcomes for how growth and inflation would evolve under different assumptions about its intensity and duration, as well as its indirect and second-round effects.","With today’s decision, the Governing Council remains well positioned to navigate the uncertainty caused by the conflict. It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The Governing Council decided to raise the three key ECB interest rates by 25 basis points. Accordingly, the interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will be increased to 2.50%, 2.65% and 2.90% respectively, with effect from 16 September 2026."]},
+ {id:"20261029",d:"29.10.2026",short:"Okt 26",lo:2.5,hi:2.5,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Pause bei 2,50 %. Die Energiepreise sind weiter gestiegen. Gleichzeitig haben sich die Finanzierungsbedingungen verschärft, was laut EZB Inflation und Wachstum dämpfen dürfte.",
+  t:["The Governing Council today decided to keep the three key ECB interest rates unchanged. Energy prices have continued to rise, posing upside risks to the inflation outlook and downside risks to the growth outlook. While the full effects of the energy shock are still unfolding, underlying inflation has remained broadly stable so far and wages do not show a material response at this stage. The increased magnitude and duration of the energy shock, as well as the implications for indirect and second-round effects, are likely to drive up inflation and lower growth. Financing conditions have tightened since the Governing Council’s last meeting, which is likely to weigh on inflation and growth. The Governing Council is committed to setting monetary policy to ensure that inflation stabilises at its 2% target in the medium term.","The Governing Council remains well positioned to navigate the current elevated uncertainty. It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will remain unchanged at 2.50%, 2.65% and 2.90% respectively."]},
+ {id:"20261217",d:"17.12.2026",short:"Dez 26",lo:2.75,hi:2.75,ch:25,vote:"nicht veröffentlicht",dis:[],
+  c:"Dritte Erhöhung auf 2,75 %. Der Energieschock erweist sich als hartnäckiger, die Inflationsprojektion für 2027 steigt auf 3,1 %. Die Inflationsrisiken sind laut EZB aber ausgeglichener geworden.",
+  t:["The Governing Council today decided to raise the three key ECB interest rates by 25 basis points. The energy shock that started in March has proved more persistent over recent months. This is expected to generate stronger inflationary pressures, especially in the near term. While the impact on underlying inflation and wages has been limited so far, the full effects of the shock are still unfolding. Supported by the global AI buildout and government spending on infrastructure and defence, the economy has continued to grow, albeit at a slower pace. Today’s decision will help to contain the pass-through from higher energy prices to broader inflation, by contributing to tighter financing conditions and keeping longer-term inflation expectations well anchored. The Governing Council is committed to setting monetary policy to ensure that inflation stabilises at its 2% target in the medium term.","The new Eurosystem staff projections see headline inflation averaging 3.1% in 2026 and 2027, 2.3% in 2028 and 2.0% in 2029. For inflation excluding energy and food, staff expect 2.4% in 2026, 2.8% in 2027, 2.4% in 2028 and 2.3% in 2029. The inflation path has been revised up compared with the September projections, mainly reflecting persistently higher energy prices, which also gradually feed into higher core inflation. Staff project the economy to grow by 1.1% in 2026 and by 1.4% in 2027, 2028 and 2029 respectively.","The outlook remains highly uncertain, and today’s decision incorporates a comprehensive assessment of risks surrounding the paths of inflation and growth. The risks to the growth outlook are still to the downside, particularly in the near term. While the risks to the inflation outlook are still to the upside, they have become more balanced.","The Governing Council remains well positioned to navigate the current elevated uncertainty. It will follow a data-dependent and meeting-by-meeting approach to determining the appropriate monetary policy stance. In particular, the Governing Council’s interest rate decisions will be based on its assessment of the inflation outlook and the risks surrounding it, in light of the incoming economic and financial data, as well as the dynamics of underlying inflation and the strength of monetary policy transmission. The Governing Council is not pre-committing to a particular rate path.","The Governing Council decided to raise the three key ECB interest rates by 25 basis points. Accordingly, the interest rates on the deposit facility, the main refinancing operations and the marginal lending facility will be increased to 2.75%, 2.90% and 3.15% respectively, with effect from 23 December 2026."]}
+];
+const SNB = [
+ {id:"20260319",d:"19.03.2026",short:"Mär 26",lo:0,hi:0,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Leitzins bleibt bei 0 %. Wegen des Konflikts im Nahen Osten ist die SNB eher bereit, am Devisenmarkt einzugreifen, um eine rasche Aufwertung des Frankens zu bremsen. Inflationsprognose für 2026 bei 0,5 %.",
+  t:["The Swiss National Bank is leaving the SNB policy rate unchanged at 0%. Banks' sight deposits held at the SNB will be remunerated at the SNB policy rate up to a certain threshold. The discount for sight deposits above this threshold still stands at 0.25 percentage points. Given the conflict in the Middle East, the SNB's willingness to intervene in the foreign exchange market has increased. The SNB thereby counters a rapid and excessive appreciation of the Swiss franc, which would jeopardise price stability in Switzerland.","The conditional inflation forecast for the coming quarters is higher than in December due to the rise in energy prices. Medium-term inflationary pressure, however, has remained virtually unchanged since the last monetary policy assessment. The monetary policy helps to keep inflation within the range consistent with price stability and supports economic development. The SNB will continue to monitor the situation closely and adjust its monetary policy if necessary, in order to ensure price stability over the medium term.","As expected, inflation has risen slightly since the last monetary policy assessment, from 0.0% in November to 0.1% in February. This increase was driven in particular by higher goods inflation.","With the rise in energy prices due to the escalation in the Middle East, inflation is likely to increase more strongly in the coming quarters. As a result, the conditional inflation forecast in the short term is higher than in December. In the medium term, it is slightly lower due to the stronger Swiss franc. The forecast is within the range of price stability over the entire forecast horizon (cf. chart). It puts average annual inflation at 0.5% for 2026, 0.5% for 2027 and 0.6% for 2028 (cf. table). The forecast is based on the assumption that the SNB policy rate is 0% over the entire forecast horizon.","Global economic growth was solid in the fourth quarter. While inflation remained elevated in the US, in the euro area it stayed close to the central bank's target. Key rates were left unchanged in both currency areas.","With the conflict in the Middle East, the economic outlook has become considerably more uncertain. In its baseline scenario, the SNB anticipates that the increase in energy prices will raise inflation in many countries in the short term. Furthermore, global economic growth is likely to temporarily slow somewhat.","The global economic outlook is subject to significant risks, in particular owing to the situation in the Middle East. For instance, energy prices could rise more strongly than expected in the baseline scenario, which would considerably increase inflation and substantially constrain economic growth. Potential supply chain disruptions and heightened uncertainty could also weigh on growth. In addition to the situation in the Middle East, the trade policy outlook also remains uncertain.","Swiss GDP grew again in the fourth quarter, having contracted in the previous quarter. Unemployment in February was at the same level as at the time of the last monetary policy assessment.","The economic outlook for Switzerland for the coming months is uncertain. In the shorter term, growth could be rather subdued, with a certain upturn to be expected in the medium term. The SNB currently expects growth of around 1% for 2026 as a whole, followed by around 1.5% in 2027.","The main risk to the economic outlook for Switzerland is the development in the global economy. In particular, the situation in the Middle East could curb global economic activity."]},
+ {id:"20260618",d:"18.06.2026",short:"Jun 26",lo:0,hi:0,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Weiter 0 %. Die Inflation ist wegen der Energiepreise auf 0,6 % gestiegen, der mittelfristige Inflationsdruck aber praktisch unverändert. Die Arbeitslosigkeit hat etwas zugenommen.",
+  t:["The Swiss National Bank is leaving the SNB policy rate unchanged at 0%. Banks' sight deposits held at the SNB will be remunerated at the SNB policy rate up to a certain threshold. The discount for sight deposits above this threshold is unchanged at 0.25 percentage points. If necessary, the SNB has an increased willingness to intervene in the foreign exchange market. The SNB thereby counters a rapid and excessive appreciation of the Swiss franc, which would jeopardise price stability in Switzerland.","Inflation has risen in recent months as a result of higher energy prices. Medium-term inflationary pressure, however, is virtually unchanged compared with the last monetary policy assessment. The SNB's monetary policy is appropriate to keep inflation within the range consistent with price stability and it supports economic development. The SNB will continue to monitor the situation and adjust its monetary policy if necessary, in order to ensure price stability.","As expected, inflation has risen since the last monetary policy assessment, from 0.1% in February to 0.6% in May. This increase was mainly attributable to higher prices for oil products. The other goods and services made little contribution to the rise in inflation.","According to the conditional inflation forecast, inflation will initially continue to increase slightly in the coming quarters, before declining again somewhat in the first half of 2027. This decrease is due to the impact of higher energy prices being likely to ease over time. Energy prices will be largely influenced by the further development of the situation in the Middle East.","The forecast in the shorter term is slightly higher compared with the last monetary policy assessment. This is due to the rise in raw material prices and higher inflation abroad. In the medium term, the inflation forecast is practically unchanged. The forecast is within the range of price stability over the entire forecast horizon (cf. chart). It puts average annual inflation at 0.6% for 2026, 0.6% for 2027 and 0.7% for 2028 (cf. table). The forecast is based on the assumption that the SNB policy rate is 0% over the entire forecast horizon.","Global economic growth was solid overall in the first quarter. However, due to the escalation in the Middle East and the increase in energy prices, economic momentum slowed somewhat. Inflation has risen significantly in many countries as a result of higher energy prices. Key interest rates have been raised in the euro area, while they have remained unchanged in the US.","In its baseline scenario, the SNB anticipates that inflation worldwide will remain elevated over the coming quarters due to the higher raw material prices. In addition, global economic growth is likely to be more moderate in the short term than in the previous quarters. However, growth is likely to pick up again in the medium term.","The baseline scenario remains subject to high uncertainty, above all because the situation in the Middle East is still fragile. For example, raw material prices could turn out to be significantly higher than expected. This would increase inflation further and significantly curb economic growth. In addition to the situation in the Middle East, the trade policy environment also remains uncertain.","Economic activity in Switzerland has proved to be resilient given the conflict in the Middle East. GDP growth was solid in the first quarter. Unemployment has risen somewhat since the last monetary policy assessment.","In the coming quarters, the more moderate development of the global economy is likely to dampen growth in Switzerland, while the SNB's monetary policy will have a supportive effect. In the medium term, the expected improvement in the global economy will provide growth impetus. For 2026 as a whole, the SNB currently expects growth of around 1%. For 2027, the SNB anticipates around 1.5%.","The main risk to the economic outlook for Switzerland is developments in the global economy. In particular, the situation in the Middle East could worsen again and curb global economic activity more strongly. The upward pressure on the Swiss franc could also increase again. Furthermore, US trade policy continues to be a source of uncertainty."]},
+ {id:"20260924",d:"24.09.2026",short:"Sep 26",lo:0,hi:0,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Weiter 0 %. Die Formulierung zu Devisenmarkteingriffen wird neutraler, nachdem der Franken schwächer geworden ist. Der mittelfristige Inflationsdruck hat leicht zugenommen.",
+  t:["The Swiss National Bank is leaving the SNB policy rate unchanged at 0%. Banks' sight deposits held at the SNB will be remunerated at the SNB policy rate up to a certain threshold. The discount for sight deposits above this threshold is unchanged at 0.25 percentage points. The SNB is also willing to be active in the foreign exchange market as necessary to ensure appropriate monetary conditions.","Inflation has risen further since June, primarily due to higher energy prices. Medium-term inflationary pressure has increased only slightly. Monetary policy is appropriate to keep inflation within the range consistent with price stability and supports economic development.","Inflation rose slightly, from 0.6% in May to 0.8% in August. This increase was attributable to a rise in goods inflation, which was positive in August for the first time since May 2024. The rise in goods inflation was mainly driven by higher prices for oil products.","According to the conditional inflation forecast, inflation will continue to rise somewhat in the fourth quarter, before declining again over the course of 2027. This decrease is due to the fact that energy inflation, which is currently significantly elevated, is likely to decline again in the coming quarters. Thereafter, the conditional inflation forecast rises slightly.","The forecast for the shorter term is higher compared with the last monetary policy assessment. This is due to the higher-than-expected prices for oil products. For the medium term, too, the conditional inflation forecast is slightly higher than in the previous quarter, reflecting, among other things, the weakening of the Swiss franc. The conditional inflation forecast is within the range of price stability over the entire forecast horizon (cf. chart). It puts average annual inflation at 0.7% for 2026, 0.8% for 2027 and 0.8% for 2028 (cf. table). The forecast is based on the assumption that the SNB policy rate is 0% over the entire forecast horizon.","Global economic growth was stronger than expected in the second quarter. In many countries, inflation remains above central banks' targets, notably due to the higher energy prices. Key interest rates were raised both in the euro area and in the US.","In its baseline scenario, the SNB anticipates that growth in the global economy will be moderate over the coming quarters. Inflation is likely to remain elevated for some time.","The baseline scenario remains subject to high uncertainty, above all because of the situation in the Middle East. For example, energy prices could turn out to be significantly higher than expected. This would increase inflation further and significantly curb economic growth. In addition to the situation in the Middle East, the trade policy environment also remains uncertain.","Swiss GDP growth was exceptionally strong in the second quarter. An unusually robust performance in the chemicals/pharmaceuticals industry meant that GDP overstated the underlying growth momentum. However, even without this effect, growth was solid and broad-based. At the same time, capacity utilisation was below average, especially in manufacturing, while unemployment rose again somewhat through to early summer.","The SNB expects moderate growth for the coming quarters. Growth stimuli are likely to continue emanating from abroad. Moreover, monetary policy and the recent depreciation of the Swiss franc are having a supportive effect. For 2026 as a whole, the SNB currently expects growth of between 1.5% and 2%. The SNB continues to expect growth of around 1.5% for 2027.","The main risk to the economic outlook for Switzerland stems from developments in the global economy. In particular, the situation in the Middle East could deteriorate further and curb global economic activity more strongly. The trade policy environment and exchange rate developments also continue to be sources of uncertainty."]},
+ {id:"20261210",d:"10.12.2026",short:"Dez 26",lo:0,hi:0,ch:0,vote:"nicht veröffentlicht",dis:[],
+  c:"Weiter 0 %, aber der Ton wird deutlich wachsamer. Die SNB sieht erste Anzeichen einer breiteren Inflationsdynamik und will nicht zögern, die Geldpolitik anzupassen. Die Inflation ist auf 1,4 % gestiegen.",
+  t:["The Swiss National Bank is leaving the SNB policy rate unchanged at 0%. Banks' sight deposits held at the SNB will be remunerated at the SNB policy rate up to a certain threshold. The discount for sight deposits above this threshold is unchanged at 0.25 percentage points. The SNB is also willing to be active in the foreign exchange market as necessary to ensure appropriate monetary conditions.","Inflation has risen further in recent months. On the one hand, this is attributable to higher energy prices. On the other hand, the SNB is seeing initial signs of broader inflation dynamics. However, medium-term inflationary pressure has increased only slightly so far. The SNB is closely monitoring the ongoing development of inflationary pressure, including potential second-round effects, and will not hesitate to adjust its monetary policy if necessary, in order to ensure price stability over the medium term.","Inflation rose from 0.8% in August to 1.4% in November. Besides oil products, the increase was mainly attributable to tourism, food, clothing and consumer electronics.","According to the conditional inflation forecast, inflation will initially decline again in the course of 2027. This decrease is due to the fact that energy inflation, which has recently been significantly elevated, is likely to decline in the coming quarters. However, the further development of energy prices remains uncertain. In the medium term, the conditional inflation forecast rises again.","The forecast for the shorter term has hardly changed compared with the last monetary policy assessment. In the medium term, the broader inflation dynamics and higher inflationary pressure from abroad lead to a slight upward revision. The conditional inflation forecast is within the range of price stability over the entire forecast horizon (cf. chart). It puts average annual inflation at 0.7% for 2026, 0.9% for 2027 and 0.9% for 2028 (cf. table). The forecast is based on the assumption that the SNB policy rate is 0% over the entire forecast horizon.","Global economic growth was solid in the third quarter. Inflation is above central banks' targets in many countries. Against this background, numerous central banks have tightened their monetary policy.","In its baseline scenario, the SNB anticipates that growth in the global economy will be moderate over the coming quarters. Inflation is likely to remain elevated for some time.","The baseline scenario remains subject to high uncertainty. For example, energy prices could turn out to be higher than expected because of the situation in the Middle East. This would result in inflation rising further and significantly curb economic growth. Furthermore, the development in AI also carries risks. For example, an adjustment in the expectations regarding AI could lead to a decline in prices in the financial markets and weigh on investment and consumption. By contrast, the expansion of AI infrastructure could support the global economy more strongly than expected.","Growth momentum in Switzerland is currently solid. This is evident in various indicators, including the information from the SNB's talks with companies. There has been a noticeable improvement in technical capacity utilisation. Unemployment has changed little in recent months, having risen steadily for three years running prior to that. Following an exceptionally strong second quarter, GDP growth was subdued in the third quarter. However, this slowdown was attributable to strong fluctuations in the chemicals/pharmaceuticals industry and wholesale trade.","The Swiss economy is likely to move largely in step with the global economy over the coming quarters. The SNB expects growth of 1.7% for 2026. It continues to forecast growth of around 1.5% for 2027.","The main risk to the economic outlook for Switzerland stems from developments in the global economy. Exchange rate developments also remain a source of uncertainty."]}
+];
+const CB_LEX = [["upside risks to inflation",1.5],["upside risks for inflation",1.5],["upside risks to the inflation outlook",1.5],["inflation pressures",1],["inflationary pressures",1],["will not hesitate to adjust",1.5],["broader inflation dynamics",1.5],["tighter financing conditions",1],["well above target",1.5],["downside risks for economic growth",-1],["downside risks to growth",-1],["downside risks to the growth outlook",-1],["willingness to intervene in the foreign exchange market",-1],["supportive effects of the past interest rate cuts",-1.5],["supportive effect",-0.5]];
+const DOTS = {cols: ["2026", "2027", "2028", "2029", "Langfristig"], rows: [["Juni 2026", [3.8, 3.6, 3.4, null, 3.1]], ["Sept. 2026", [4.1, 4.1, 3.9, 3.6, 3.2]], ["Dez. 2026", [4.1, 4.6, 4.1, 3.6, 3.4]]]};
+const HIST = [["20110126",-41,0.25,0.0],["20110315",-55,0.25,2.0],["20110427",-64,0.25,0.0],["20110622",-46,0.25,-1.0],["20110809",-51,0.25,-8.0],["20110921",-70,0.25,3.0],["20111102",-76,0.25,0.0],["20111213",-76,0.25,0.0],["20120125",-81,0.25,-2.0],["20120313",-73,0.25,2.0],["20120425",-73,0.25,-1.0],["20120620",-81,0.25,2.0],["20120801",-81,0.25,1.0],["20120913",-93,0.25,-1.0],["20121024",-92,0.25,0.0],["20121212",-81,0.25,1.0],["20130130",-89,0.25,-3.0],["20130320",-86,0.25,2.0],["20130501",-89,0.25,-2.0],["20130619",-91,0.25,4.0],["20130731",-85,0.25,-2.0],["20130918",-85,0.25,-5.0],["20131030",-85,0.25,2.0],["20131218",-76,0.25,-2.0],["20140129",-76,0.25,-2.0],["20140319",-64,0.25,11.0],["20140430",-64,0.25,-2.0],["20140618",-64,0.25,-3.0],["20140730",-67,0.25,2.0],["20140917",-76,0.25,4.0],["20141029",-36,0.25,6.0],["20141217",-41,0.25,4.0],["20150128",19,0.25,-4.0],["20150318",12,0.25,-13.0],["20150429",19,0.25,0.0],["20150617",19,0.25,-4.0],["20150729",0,0.25,1.0],["20150917",-12,0.25,-12.0],["20151028",0,0.25,8.0],["20151216",-12,0.5,4.0],["20160127",0,0.5,-1.0],["20160316",-6,0.5,-11.0],["20160427",19,0.5,-3.0],["20160615",6,0.5,-5.0],["20160727",6,0.5,-2.0],["20160921",36,0.5,0.0],["20161102",36,0.5,-2.0],["20161214",6,0.75,10.0],["20170201",-6,0.75,3.0],["20170315",6,1.0,-7.0],["20170503",6,1.0,3.0],["20170614",19,1.25,-3.0],["20170726",6,1.25,-4.0],["20170920",6,1.25,5.0],["20171101",6,1.25,1.0],["20171213",24,1.5,-4.0],["20180131",67,1.5,1.0],["20180321",67,1.75,-3.0],["20180502",67,1.75,-1.0],["20180613",79,2.0,5.0],["20180801",81,2.0,0.0],["20180926",79,2.25,0.0],["20181108",79,2.25,2.0],["20181219",73,2.5,-2.0],["20190130",19,2.5,-4.0],["20190320",0,2.5,-6.0],["20190501",-30,2.5,4.0],["20190619",-24,2.5,-12.0],["20190731",-24,2.25,4.0],["20190918",0,2.0,5.0],["20191030",12,1.75,-3.0],["20191211",12,1.75,-4.0],["20200129",-24,1.75,-3.0],["20200303",0,1.25,-13.0],["20200315",-60,0.25,-13.0],["20200323",-24,0.25,-9.0],["20200429",-36,0.25,0.0],["20200610",-51,0.25,-3.0],["20200729",-51,0.25,-2.0],["20200916",-41,0.25,0.0],["20201105",-41,0.25,0.0],["20201216",-41,0.25,2.0],["20210127",-41,0.25,1.0],["20210317",-41,0.25,-2.0],["20210428",-41,0.25,0.0],["20210616",-41,0.25,5.0],["20210728",-30,0.25,0.0],["20210922",-6,0.25,3.0],["20211103",-24,0.25,1.0],["20211215",-30,0.25,2.0],["20220126",12,0.25,11.0],["20220316",73,0.5,10.0],["20220504",73,1.0,-12.0],["20220615",79,1.75,-25.0],["20220727",79,2.5,-6.0],["20220921",79,3.25,6.0],["20221102",79,4.0,7.0],["20221214",79,4.5,1.0],["20230201",60,4.75,-12.0],["20230322",70,5.0,-21.0],["20230503",70,5.25,-8.0],["20230614",70,5.25,7.0],["20230726",64,5.5,-3.0],["20230920",64,5.5,4.0],["20231101",81,5.5,-12.0],["20231213",70,5.5,-27.0],["20240131",41,5.5,-9.0],["20240320",41,5.5,-9.0],["20240501",41,5.5,-8.0],["20240612",41,5.5,-6.0],["20240731",36,5.5,-6.0],["20240918",-30,5.0,2.0],["20241107",0,4.75,-6.0],["20241218",-30,4.5,10.0],["20250129",-30,4.5,2.0],["20250319",-30,4.5,-5.0],["20250507",-30,4.5,0.0],["20250618",-30,4.5,0.0],["20250730",-41,4.5,8.0],["20250917",-70,4.25,1.0],["20251029",-81,4.0,12.0],["20251210",-89,3.75,-7.0],["20260128",-36,3.75,3.0],["20260318",-36,3.75,8.0],["20260429",-12,3.75,8.0],["20260617",83,3.75,15.0],["20260729",83,3.75,-4.0],["20260916",91,4.0,7.0],["20261028",93,4.0,-3.0],["20261209",93,4.25,-5.0]];
+const BT = {a: -0.6317, b: 0.0664};
+
+const KEY = {
+ "1ymffio":"h","1dgcbwb":"h","1nizbu":"d","1ll43oy":"h","1lk7ao0":"h","f17jtf":"v",
+ "ajl8yv":"n","jeo7x8":"v",
+ "19g4yzj":"h","15gnhb2":"n","159vhjs":"v",
+ "1kiddx4":"h","2q7yw0":"h","1kckgdi":"h","stba93":"h","drnnqp":"h","1dkng0t":"v",
+ "ydore1":"v","trjdce":"h",
+ "1fr3pzd":"v","1fged5s":"h","plgzjw":"h","237ajd":"h",
+ "lni980":"v","16w84hu":"d","u4hxvk":"h","15emrb9":"n","2fc4yu":"h",
+ "ux2tdc":"v","1s0w7sx":"h",
+ "1l9f8p5":"h","1244j3j":"h","1unsqsp":"h","1pwi547":"d",
+ "d9qztr":"h","urwwwm":"h","1pfg3wa":"h","skz8mh":"h",
+ "129qc4t":"h","3or27s":"h","12s6bpt":"h","1nej1jn":"d",
+ "1r1ct9e":"d","7zjr0r":"n","dyy1mt":"h",
+ "1rerb9t":"h","146h06l":"h","1e49uab":"h",
+ "1do0hht":"d","6lbswv":"h","ucns8z":"d","18gy16f":"n","kea3jy":"d",
+ "1vjui4n":"h","gfzt8l":"h","17dvj16":"n","1kfn44b":"h","1uzadrv":"h","1rhrrv3":"d",
+ "eeywpd":"n","1t0s2xi":"h","1mt4pcb":"h","rleozd":"h","162qr9n":"d",
+ "186kd64":"h","jetzz":"h","x1qm6e":"h","1had4s9":"h","1q1xvds":"h","10wxcf4":"h",
+ "19g8o8k":"h","1uykfx8":"h","f2e0rk":"h","uzw8bm":"h","1p1ptw":"h","t0a6uc":"h","14lwie4":"n"
+};
+const CUR = new Set(["fed:20251210>20260128","fed:20260128>20260318","fed:20260318>20260429","fed:20260429>20260617","fed:20260617>20260729","fed:20260729>20260916","fed:20260916>20261028","fed:20261028>20261209","ecb:20260205>20260319","ecb:20260319>20260430","ecb:20260430>20260611","ecb:20260611>20260723","ecb:20260723>20260910","ecb:20260910>20261029","ecb:20261029>20261217","snb:20260319>20260618","snb:20260618>20260924","snb:20260924>20261210"]);
+
+const TR = {
+ fed20251210: {en: "Third consecutive 25 bp cut, justified by higher downside risks to employment. Three dissents in both directions point to a divided committee. The Fed also announced purchases of shorter-term Treasuries to keep reserves ample.", fr: "Troisième baisse consécutive de 25 pb, motivée par des risques baissiers accrus pour l'emploi. Trois voix dissidentes dans les deux sens montrent un comité divisé. La Fed annonce aussi des achats de bons du Trésor à court terme pour maintenir des réserves abondantes."},
+ fed20260128: {en: "Rates on hold. Growth is upgraded from moderate to solid and unemployment shows first signs of stabilising. The reference to higher downside risks to employment is dropped. Miran and Waller wanted to keep cutting.", fr: "Statu quo. La croissance passe de modérée à solide et le chômage montre des signes de stabilisation. La mention de risques baissiers accrus pour l'emploi disparaît. Miran et Waller souhaitaient poursuivre les baisses."},
+ fed20260318: {en: "Still on hold. The Middle East appears for the first time as a source of uncertainty for the US economy. Waller rejoins the majority, leaving Miran as the only vote for a cut.", fr: "Toujours le statu quo. Le Moyen-Orient apparaît pour la première fois comme source d'incertitude pour l'économie américaine. Waller rejoint la majorité, seul Miran vote encore pour une baisse."},
+ fed20260429: {en: "On hold, but inflation is now described as elevated rather than somewhat elevated, partly due to higher global energy prices. Hammack, Kashkari and Logan back the hold but reject the easing bias. The mood on the committee starts to shift.", fr: "Statu quo, mais l'inflation est désormais jugée élevée et non plus légèrement élevée, en partie à cause de la hausse des prix mondiaux de l'énergie. Hammack, Kashkari et Logan soutiennent le statu quo mais rejettent le biais accommodant. Le climat au sein du comité commence à changer."},
+ fed20260617: {en: "The biggest break of the year. The statement is completely restructured and much shorter. The easing bias is removed and replaced by the commitment to deliver price stability. Inflation is attributed to supply shocks, including energy. Unanimous hold.", fr: "La rupture majeure de l'année. Le communiqué est entièrement restructuré et beaucoup plus court. Le biais accommodant disparaît au profit de l'engagement à assurer la stabilité des prix. L'inflation est attribuée à des chocs d'offre, notamment sur l'énergie. Statu quo à l'unanimité."},
+ fed20260729: {en: "Text almost unchanged and rates on hold. But three members already want to hike, a strong signal for market watchers that a move higher is approaching.", fr: "Texte quasi inchangé et taux maintenus. Mais trois membres veulent déjà relever les taux, un signal fort d'une hausse à venir pour les observateurs du marché."},
+ fed20260916: {en: "First rate hike since 2023, 25 bp and unanimous. The reference to the Middle East is broadened to geopolitical developments, and domestic demand is described as resilient. The move is meant to support a faster return to the inflation target.", fr: "Première hausse de taux depuis 2023, de 25 pb et à l'unanimité. La référence au Moyen-Orient est élargie aux développements géopolitiques, la demande intérieure est jugée résiliente. La hausse doit favoriser un retour plus rapide à la cible d'inflation."},
+ fed20261028: {en: "A pause after the hike. Growth is upgraded from solid to strong. The Fed wants more data but clearly leaves the door open to another hike. Cook and Hammack wanted to move now.", fr: "Pause après la hausse. La croissance passe de solide à forte. La Fed attend davantage de données mais laisse clairement la porte ouverte à une nouvelle hausse. Cook et Hammack voulaient agir dès maintenant."},
+ fed20261209: {en: "Second 25 bp hike, unanimous again. The text is almost identical to September. Strong growth, elevated inflation, and the Fed again stresses that it will deliver price stability.", fr: "Deuxième hausse de 25 pb, de nouveau à l'unanimité. Le texte est presque identique à celui de septembre. Croissance forte, inflation élevée, et la Fed réaffirme qu'elle assurera la stabilité des prix."},
+ ecb20260205: {en: "Rates unchanged, deposit rate at 2.00%. The ECB sees inflation at its 2% target over the medium term and the economy as resilient despite trade tensions. No pre-set rate path.", fr: "Taux inchangés, taux de dépôt à 2,00 %. La BCE voit l'inflation à sa cible de 2 % à moyen terme et l'économie résiliente malgré les tensions commerciales. Aucune trajectoire de taux prédéfinie."},
+ ecb20260319: {en: "Still 2.00%. The war in the Middle East is new and, according to the ECB, creates upside risks to inflation and downside risks to growth. The 2026 inflation projection rises to 2.6%.", fr: "Toujours 2,00 %. La guerre au Moyen-Orient est nouvelle et crée, selon la BCE, des risques haussiers pour l'inflation et baissiers pour la croissance. La projection d'inflation pour 2026 monte à 2,6 %."},
+ ecb20260430: {en: "On hold, but the ECB says risks have intensified. Energy prices have risen sharply and short-term inflation expectations have moved up significantly. The tone becomes noticeably more concerned.", fr: "Statu quo, mais selon la BCE les risques se sont accentués. Les prix de l'énergie ont fortement augmenté et les anticipations d'inflation à court terme ont nettement progressé. Le ton devient sensiblement plus inquiet."},
+ ecb20260611: {en: "First 25 bp hike to 2.25%, justified by war-driven inflation pressures. The 2026 inflation projection is now 3.0%, growth 0.8%.", fr: "Première hausse de 25 pb à 2,25 %, justifiée par les pressions inflationnistes liées à la guerre. La projection d'inflation 2026 est désormais de 3,0 %, la croissance de 0,8 %."},
+ ecb20260723: {en: "On hold at 2.25%. Energy prices are close to the June baseline, but according to the ECB the full impact of the shock has yet to play out.", fr: "Statu quo à 2,25 %. Les prix de l'énergie sont proches du scénario de juin, mais selon la BCE l'effet complet du choc reste à venir."},
+ ecb20260910: {en: "Second hike to 2.50%. Inflation is set to remain well above target for an extended period, and projections for 2027 and 2028 are revised up.", fr: "Deuxième hausse à 2,50 %. L'inflation devrait rester nettement au-dessus de la cible pendant une période prolongée, les projections pour 2027 et 2028 sont relevées."},
+ ecb20261029: {en: "On hold at 2.50%. Energy prices have kept rising, while tighter financing conditions are likely, according to the ECB, to weigh on inflation and growth.", fr: "Statu quo à 2,50 %. Les prix de l'énergie ont continué d'augmenter, tandis que le durcissement des conditions de financement devrait, selon la BCE, peser sur l'inflation et la croissance."},
+ ecb20261217: {en: "Third hike to 2.75%. The energy shock is proving more persistent and the 2027 inflation projection rises to 3.1%. According to the ECB, inflation risks have become more balanced.", fr: "Troisième hausse à 2,75 %. Le choc énergétique s'avère plus persistant et la projection d'inflation 2027 passe à 3,1 %. Selon la BCE, les risques d'inflation sont devenus plus équilibrés."},
+ snb20260319: {en: "Policy rate stays at 0%. Given the conflict in the Middle East, the SNB is more willing to intervene in the foreign exchange market to curb a rapid appreciation of the franc. Inflation forecast for 2026 at 0.5%.", fr: "Le taux directeur reste à 0 %. Face au conflit au Moyen-Orient, la BNS est davantage disposée à intervenir sur le marché des changes pour freiner une appréciation rapide du franc. Prévision d'inflation 2026 à 0,5 %."},
+ snb20260618: {en: "Still 0%. Inflation has risen to 0.6% on energy prices, but medium-term inflationary pressure is virtually unchanged. Unemployment has edged up.", fr: "Toujours 0 %. L'inflation est montée à 0,6 % sous l'effet des prix de l'énergie, mais la pression inflationniste à moyen terme est pratiquement inchangée. Le chômage a légèrement augmenté."},
+ snb20260924: {en: "Still 0%. The wording on currency interventions becomes more neutral after the franc weakened. Medium-term inflationary pressure has increased slightly.", fr: "Toujours 0 %. La formulation sur les interventions de change devient plus neutre après l'affaiblissement du franc. La pression inflationniste à moyen terme a légèrement augmenté."},
+ snb20261210: {en: "Still 0%, but the tone becomes markedly more vigilant. The SNB sees initial signs of broader inflation dynamics and will not hesitate to adjust policy. Inflation has risen to 1.4%.", fr: "Toujours 0 %, mais le ton devient nettement plus vigilant. La BNS observe les premiers signes d'une dynamique inflationniste plus large et n'hésitera pas à ajuster sa politique. L'inflation est montée à 1,4 %."}
+};
+
+const I = {
+ de: {
+  brand: "Notenbank-Monitor", navCmp: "Vergleich", navDots: "Projektionen", navBt: "Backtest", navOwn: "Textanalyse", navMeth: "Methodik", dataTo: "Daten bis {d}",
+  langLbl: "Sprache", bankLbl: "Notenbank",
+  heroHike: "{art} erhöht {rate} auf {v}", heroHold: "{art} belässt {rate} bei {v}", heroCut: "{art} senkt {rate} auf {v}",
+  heroSub: "Entscheid vom {d}{vote}. Der Ton-Score liegt bei {s} ({lab}), {delta} gegenüber der Vorsitzung.", heroVote: ", Abstimmung {v}",
+  pts: "{n} Punkte", unchanged: "unverändert",
+  kTone: "Ton-Score", kVote: "Abstimmung", kSteps: "Veränderung 2026", kNext: "Nächste Sitzung", inDays: "in {n} Tagen", today: "heute",
+  unan: "einstimmig, keine Gegenstimmen", dissN: "{n} Gegenstimmen", noVotes: "Abstimmungen werden nicht veröffentlicht", prevS: "vorher {s}",
+  hikes: "{n} Erhöhungen", hike1: "1 Erhöhung", noHike: "keine Erhöhung", cutsN: "{n} Senkungen", noCut: "keine Senkung", cut1: "1 Senkung",
+  stepUp: "Erhöhung", stepDown: "Senkung", stepHold: "Pause", unitBp: "bp", on: "am {d}",
+  lab: ["restriktiv", "leicht restriktiv", "neutral", "leicht locker", "locker"],
+  chartT: "{rate} und Ton je Sitzung", chartHint: "Sitzung anklicken oder in der Leiste wählen", toneAx: "Ton",
+  g1: "Sitzung wählen", g1d: "Über die Karten oder direkt in der Grafik.", g2: "Änderungen prüfen", g2d: "Jede geänderte Passage mit ihrer Signalwirkung.", g3: "KI-Analyse starten", g3d: "Fazit, Marktfolgen und Ausblick auf Knopfdruck.",
+  cmpT: "Geldpolitische Mitteilung vom {d}", prev: "Vorherige", next: "Nächste", cmpWith: "Verglichen mit",
+  tChg: "Änderungen", tFull: "Volltext", nChg: "{n} Änderungen gegenüber {d}", nChg1: "1 Änderung gegenüber {d}",
+  kRev: "Umformuliert", kAdd: "Neu eingefügt", kDel: "Gestrichen", rBefore: "Vorher", rNew: "Neu",
+  keyOf: "{k} wesentliche von {n} Änderungen gegenüber {d}", minorT: "Weitere {n} Änderungen ohne wesentliche Signalwirkung", autoNote: "Automatische Einordnung per Wörterbuch. Für diesen Vergleich liegt keine geprüfte Einordnung vor.", tagKeyN: "wichtig, ohne klare Richtung",
+  tagUp: "▲ restriktiver", tagDown: "▼ lockerer", tagNone: "ohne Signalwirkung", tagVote: "Abstimmung",
+  empty: "Keine Textänderungen gegenüber der gewählten Sitzung.", first: "Erste Sitzung im Datensatz, keine Vorversion zum Vergleich.",
+  sigH: "restriktive Formulierung", sigD: "lockere Formulierung",
+  scT: "Ton-Score", vs: "{delta} gegenüber {d}", bLang: "Sprache", bAct: "Zinsentscheid", bDis: "Gegenstimmen", assess: "Einordnung", voteT: "Abstimmung {v}", unanS: "Einstimmig, keine Gegenstimmen.",
+  copy: "Zusammenfassung kopieren", copied: "Kopiert", copyFail: "Kopieren nicht möglich",
+  calib: "Das Wörterbuch wurde an Fed-Statements entwickelt. Für die {b} ist der Score nur ein grober Hinweis.",
+  aiT: "KI-Analyse", aiD: "Ein Sprachmodell vergleicht beide Mitteilungen und erklärt die Änderungen samt Markteinschätzung.", aiGo: "Analyse erstellen",
+  aiRun: "Analyse läuft, das dauert etwa 20 Sekunden …", aiNA: "Die KI-Analyse ist in dieser Ansicht nicht verfügbar.", aiNG: "Die KI-Analyse wurde nicht freigegeben.", aiRL: "Gerade zu viele Anfragen. Bitte in einer Minute erneut versuchen.", aiFail: "Die Analyse hat nicht geklappt. Bitte erneut versuchen.",
+  aiTone: "KI-Ton", aiChg: "Wichtigste Änderungen", aiMk: "Typische Marktreaktion", aiOut: "Ausblick", aiDisc: "KI-generiert, keine Anlageberatung.",
+  aiLang: "Schreibe auf Deutsch in Schweizer Rechtschreibung (ss statt ß), sachlich und präzise, ohne Gedankenstriche und ohne Doppelpunkte mitten im Satz.",
+  dotsT: "Zinsprojektionen des FOMC", dotsS: "Median der Erwartungen der FOMC-Mitglieder für den Leitzins zum Jahresende, Mitte des Zielbands.", dotsH: "Veränderung gegenüber September",
+  dotsP1: "Im Median erwarten die FOMC-Mitglieder für Ende 2027 einen Leitzins von 4,6 %. Gegenüber dem aktuellen Zielband von 4,00 bis 4,25 % (Mitte 4,125 %) entspricht das rund zwei weiteren Erhöhungen um je 25 Basispunkte. Im September lag der Median für 2027 noch bei 4,1 %, im Juni bei 3,6 %.",
+  dotsP2: "Auch die langfristige Einschätzung wurde angehoben, von 3,2 auf 3,4 %. Für die PCE-Inflation erwartet die Fed im Median 3,7 % für 2026 und 2,4 % für 2027.",
+  dotsSrc: "Quelle: Summary of Economic Projections der Fed vom 17.06., 16.09. und 09.12.2026.",
+  dJun: "Juni 2026", dSep: "Sept. 2026", dDec: "Dez. 2026", dLR: "Langfristig", dNow: "aktuell 4,125",
+  btT: "Backtest des Ton-Scores 2011 bis 2026", btS: "130 FOMC-Statements und die Reaktion der 2-jährigen Treasury-Rendite am Entscheidtag.",
+  btHist: "Ton-Score der Fed seit 2011", btExt: "erweitertes Wörterbuch", btScat: "Tonänderung und Renditereaktion", btL1: "2011 bis Nov. 2025", btL2: "ab Dez. 2025 (Entwicklungsdaten)",
+  btAx: "Tonänderung gegenüber der Vorsitzung", btNote: "Senkrechte Achse in Basispunkten, ohne die drei Notfallsitzungen im März 2020. Linie aus der Regression mit Zinsschritt als Kontrolle.",
+  f1: "R², erklärter Anteil der Renditebewegung", f2: "Richtung richtig getroffen (72 Sitzungen)", f3: "Renditeänderung je Score-Punkt, p = 0,054", f4: "nur 2011 bis 2024",
+  btP1: "Wird der Ton restriktiver, steigt die 2-jährige Rendite im Schnitt leicht. Der Effekt ist klein und stützt sich auf die Statements ab Dezember 2025, an denen das Wörterbuch entwickelt wurde. Für 2011 bis 2024 allein ist er statistisch nicht nachweisbar. Für die 10-jährige Rendite und den REIT-ETF VNQ zeigt sich kein Zusammenhang.",
+  btP2: "Der Score eignet sich damit zum Lesen und Vergleichen von Statements, nicht als Handelssignal. Für eine echte Prognose fehlen die Markterwartungen vor der Sitzung, etwa aus Fed-Funds-Futures.",
+  btSrc: "Daten von federalreserve.gov, home.treasury.gov und Yahoo Finance (VNQ). Regression mit Newey-West-Standardfehlern.",
+  ownT: "Eigenes Statement analysieren", ownS: "Englischen Text einer beliebigen Notenbank einfügen, etwa einen Entwurf oder eine Rede. Verglichen wird mit dem letzten Fed-Statement.", ownPh: "Statement hier einfügen …",
+  ownGo: "Bewerten", ownAi: "KI-Analyse", ownDemo: "Beispiel laden", ownEmpty: "Fügen Sie einen Text ein und wählen Sie Bewerten.", ownScore: "Sprach-Score", ownDiff: "Unterschiede zur Fed vom {d}", ownN: "{n} Abschnitte",
+  methT: "Methodik", m1T: "Berechnung des Ton-Scores", m1: "Der Score reicht von −100 (sehr locker) bis +100 (sehr restriktiv). Er setzt sich zu 50 % aus der Sprache, zu 30 % aus dem Zinsentscheid (Erhöhung +100, Pause 0, Senkung −100) und zu 20 % aus den Gegenstimmen zusammen (je ±34, begrenzt auf ±100). Für die Sprache sucht der Monitor gewichtete Formulierungen und skaliert die Summe über tanh. Abstimmungsabsätze und der Zinsschritt selbst zählen dort nicht.",
+  m2T: "Backtest im Detail", m2: "Gemessen wird die Änderung der 2- und 10-jährigen Treasury-Rendite sowie des REIT-ETF VNQ vom Schluss des Vortags bis zum Schluss des Entscheidtags. Erklärt wird sie durch die Tonänderung gegenüber der Vorsitzung und den Zinsschritt (OLS, Newey-West-Standardfehler mit einem Lag). Das Grundwörterbuch wurde an den neun Statements von Dezember 2025 bis Dezember 2026 entwickelt und für den Backtest vorab um 31 historische Formulierungen wie „extended period“ erweitert. Alle Ergebnisse, auch die nicht signifikanten, sind dokumentiert.",
+  m3T: "Signalwörter und Gewichte", m4T: "Grenzen und Aktualisierung", m4: "Hinterlegt sind {nf} Fed-Statements ({f0} bis {f1}) sowie die Entscheide 2026 von EZB ({ne}) und SNB ({ns}). Nach jeder FOMC-Sitzung wird das neue Statement am selben Abend automatisch ergänzt, EZB und SNB werden manuell nachgeführt. Das Wörterbuch ist bewusst einfach gehalten. Der Monitor liefert Informationen und keine Anlageberatung.",
+  foot: "Quellen", footD: "Statements im Originalwortlaut (Englisch). Bewertungen und Einordnungen durch den Notenbank-Monitor. Keine Anlageberatung.",
+  tipTone: "Von −100 (sehr locker) bis +100 (sehr restriktiv), berechnet aus Sprache, Zinsentscheid und Gegenstimmen.", tipDots: "Jedes FOMC-Mitglied gibt vierteljährlich an, wo es den Leitzins zum Jahresende sieht. Gezeigt ist der Median."
+ },
+ en: {
+  brand: "Central Bank Monitor", navCmp: "Comparison", navDots: "Projections", navBt: "Backtest", navOwn: "Text analysis", navMeth: "Methodology", dataTo: "Data as of {d}",
+  langLbl: "Language", bankLbl: "Central bank",
+  heroHike: "{art} raises {rate} to {v}", heroHold: "{art} holds {rate} at {v}", heroCut: "{art} cuts {rate} to {v}",
+  heroSub: "Decision of {d}{vote}. The tone score stands at {s} ({lab}), {delta} versus the previous meeting.", heroVote: ", vote {v}",
+  pts: "{n} points", unchanged: "unchanged",
+  kTone: "Tone score", kVote: "Vote", kSteps: "Change in 2026", kNext: "Next meeting", inDays: "in {n} days", today: "today",
+  unan: "unanimous, no dissents", dissN: "{n} dissents", noVotes: "Votes are not published", prevS: "previously {s}",
+  hikes: "{n} hikes", hike1: "1 hike", noHike: "no hikes", cutsN: "{n} cuts", noCut: "no cuts", cut1: "1 cut",
+  stepUp: "Hike", stepDown: "Cut", stepHold: "Hold", unitBp: "bp", on: "on {d}",
+  lab: ["hawkish", "slightly hawkish", "neutral", "slightly dovish", "dovish"],
+  chartT: "{rate} and tone by meeting", chartHint: "Select a meeting in the chart or the strip below", toneAx: "Tone",
+  g1: "Select a meeting", g1d: "Use the cards or click the chart.", g2: "Review the changes", g2d: "Every revised passage with its policy signal.", g3: "Run the AI analysis", g3d: "Summary, market impact and outlook in one click.",
+  cmpT: "Policy statement of {d}", prev: "Previous", next: "Next", cmpWith: "Compared with",
+  tChg: "Changes", tFull: "Full text", nChg: "{n} changes versus {d}", nChg1: "1 change versus {d}",
+  kRev: "Revised", kAdd: "Added", kDel: "Removed", rBefore: "Before", rNew: "New",
+  keyOf: "{k} key of {n} changes versus {d}", minorT: "{n} further changes without a material signal", autoNote: "Automatic dictionary tags. No reviewed classification exists for this comparison.", tagKeyN: "important, no clear direction",
+  tagUp: "▲ more hawkish", tagDown: "▼ more dovish", tagNone: "no signal", tagVote: "Vote",
+  empty: "No changes versus the selected meeting.", first: "First meeting in the dataset, nothing to compare with.",
+  sigH: "hawkish wording", sigD: "dovish wording",
+  scT: "Tone score", vs: "{delta} versus {d}", bLang: "Language", bAct: "Rate decision", bDis: "Dissents", assess: "Assessment", voteT: "Vote {v}", unanS: "Unanimous, no dissents.",
+  copy: "Copy summary", copied: "Copied", copyFail: "Copy not available",
+  calib: "The dictionary was built on Fed statements. For the {b}, the score is only a rough guide.",
+  aiT: "AI analysis", aiD: "A language model compares both statements and explains the changes, including market implications.", aiGo: "Generate analysis",
+  aiRun: "Analysing, this takes about 20 seconds …", aiNA: "AI analysis is not available in this view.", aiNG: "AI analysis was not approved.", aiRL: "Too many requests right now. Please try again in a minute.", aiFail: "The analysis did not complete. Please try again.",
+  aiTone: "AI tone", aiChg: "Key changes", aiMk: "Typical market reaction", aiOut: "Outlook", aiDisc: "AI-generated, not investment advice.",
+  aiLang: "Write in English, factual and precise, without dashes.",
+  dotsT: "FOMC rate projections", dotsS: "Median of FOMC participants' year-end policy rate projections, midpoint of the target range.", dotsH: "Change since September",
+  dotsP1: "FOMC participants now see the policy rate at 4.6% at the end of 2027 (median). Relative to the current target range of 4.00 to 4.25% (midpoint 4.125%), that implies about two more 25 bp hikes. In September the 2027 median was 4.1%, in June 3.6%.",
+  dotsP2: "The longer-run estimate was also raised, from 3.2% to 3.4%. The median PCE inflation projection is 3.7% for 2026 and 2.4% for 2027.",
+  dotsSrc: "Source: Federal Reserve Summary of Economic Projections, 17 Jun, 16 Sep and 9 Dec 2026.",
+  dJun: "Jun 2026", dSep: "Sep 2026", dDec: "Dec 2026", dLR: "Longer run", dNow: "current 4.125",
+  btT: "Tone score backtest, 2011 to 2026", btS: "130 FOMC statements and the reaction of the 2-year Treasury yield on decision day.",
+  btHist: "Fed tone score since 2011", btExt: "extended dictionary", btScat: "Tone change and yield reaction", btL1: "2011 to Nov 2025", btL2: "from Dec 2025 (development data)",
+  btAx: "Tone change versus the previous meeting", btNote: "Vertical axis in basis points, excluding the three emergency meetings of March 2020. Line from the regression controlling for the rate move.",
+  f1: "R², share of yield movement explained", f2: "Direction correct (72 meetings)", f3: "Yield change per score point, p = 0.054", f4: "2011 to 2024 only",
+  btP1: "When the tone turns more hawkish, the 2-year yield rises slightly on average. The effect is small and rests on the statements from December 2025 onward, on which the dictionary was developed. For 2011 to 2024 alone it is not statistically significant. There is no relationship for the 10-year yield or the REIT ETF VNQ.",
+  btP2: "The score is therefore a tool for reading and comparing statements, not a trading signal. A genuine forecast would need market expectations before the meeting, for example from fed funds futures.",
+  btSrc: "Data from federalreserve.gov, home.treasury.gov and Yahoo Finance (VNQ). Regression with Newey-West standard errors.",
+  ownT: "Analyse your own statement", ownS: "Paste an English text from any central bank, such as a draft or a speech. It is compared with the latest Fed statement.", ownPh: "Paste statement here …",
+  ownGo: "Score", ownAi: "AI analysis", ownDemo: "Load example", ownEmpty: "Paste a text and choose Score.", ownScore: "Language score", ownDiff: "Differences from the Fed statement of {d}", ownN: "{n} passages",
+  methT: "Methodology", m1T: "How the tone score is calculated", m1: "The score ranges from −100 (very dovish) to +100 (very hawkish). It combines language (50%), the rate decision (30%; hike +100, hold 0, cut −100) and dissents (20%; ±34 each, capped at ±100). For language, the monitor searches for weighted phrases and scales the sum with tanh. Vote paragraphs and the rate move itself are excluded there.",
+  m2T: "Backtest in detail", m2: "The test measures the change in the 2- and 10-year Treasury yields and the REIT ETF VNQ from the previous day's close to the close on decision day. It is explained by the tone change versus the previous meeting and the rate move (OLS, Newey-West standard errors with one lag). The base dictionary was developed on the nine statements from December 2025 to December 2026 and was extended in advance with 31 historical phrases such as “extended period” for the backtest. All results, including insignificant ones, are documented.",
+  m3T: "Signal phrases and weights", m4T: "Limitations and updates", m4: "The monitor holds {nf} Fed statements ({f0} to {f1}) and the 2026 decisions of the ECB ({ne}) and the SNB ({ns}). After each FOMC meeting the new statement is added automatically the same evening; ECB and SNB are updated manually. The dictionary is deliberately simple. The monitor provides information, not investment advice.",
+  foot: "Sources", footD: "Statements in their original English wording. Scores and assessments by the Central Bank Monitor. Not investment advice.",
+  tipTone: "From −100 (very dovish) to +100 (very hawkish), based on language, rate decision and dissents.", tipDots: "Each FOMC participant indicates quarterly where they see the policy rate at year-end. The median is shown."
+ },
+ fr: {
+  brand: "Moniteur des banques centrales", navCmp: "Comparaison", navDots: "Projections", navBt: "Backtest", navOwn: "Analyse de texte", navMeth: "Méthodologie", dataTo: "Données au {d}",
+  langLbl: "Langue", bankLbl: "Banque centrale",
+  heroHike: "{art} relève {rate} à {v}", heroHold: "{art} maintient {rate} à {v}", heroCut: "{art} abaisse {rate} à {v}",
+  heroSub: "Décision du {d}{vote}. Le score de ton s'établit à {s} ({lab}), {delta} par rapport à la réunion précédente.", heroVote: ", vote {v}",
+  pts: "{n} points", unchanged: "inchangé",
+  kTone: "Score de ton", kVote: "Vote", kSteps: "Variation en 2026", kNext: "Prochaine réunion", inDays: "dans {n} jours", today: "aujourd'hui",
+  unan: "à l'unanimité, sans voix dissidente", dissN: "{n} voix dissidentes", noVotes: "Les votes ne sont pas publiés", prevS: "auparavant {s}",
+  hikes: "{n} hausses", hike1: "1 hausse", noHike: "aucune hausse", cutsN: "{n} baisses", noCut: "aucune baisse", cut1: "1 baisse",
+  stepUp: "Hausse", stepDown: "Baisse", stepHold: "Statu quo", unitBp: "pb", on: "le {d}",
+  lab: ["restrictif", "légèrement restrictif", "neutre", "légèrement accommodant", "accommodant"],
+  chartT: "{rate} et ton par réunion", chartHint: "Sélectionnez une réunion dans le graphique ou la barre ci-dessous", toneAx: "Ton",
+  g1: "Choisir une réunion", g1d: "Via les cartes ou directement dans le graphique.", g2: "Examiner les changements", g2d: "Chaque passage modifié avec son signal.", g3: "Lancer l'analyse IA", g3d: "Synthèse, effets de marché et perspectives en un clic.",
+  cmpT: "Communiqué de politique monétaire du {d}", prev: "Précédente", next: "Suivante", cmpWith: "Comparé à",
+  tChg: "Modifications", tFull: "Texte intégral", nChg: "{n} modifications par rapport au {d}", nChg1: "1 modification par rapport au {d}",
+  kRev: "Reformulé", kAdd: "Ajouté", kDel: "Supprimé", rBefore: "Avant", rNew: "Nouveau",
+  keyOf: "{k} essentielles sur {n} modifications par rapport au {d}", minorT: "{n} autres modifications sans signal notable", autoNote: "Étiquettes automatiques par dictionnaire. Aucune classification vérifiée pour cette comparaison.", tagKeyN: "important, sans direction claire",
+  tagUp: "▲ plus restrictif", tagDown: "▼ plus accommodant", tagNone: "sans signal", tagVote: "Vote",
+  empty: "Aucune modification par rapport à la réunion choisie.", first: "Première réunion de la série, aucune version antérieure.",
+  sigH: "formulation restrictive", sigD: "formulation accommodante",
+  scT: "Score de ton", vs: "{delta} par rapport au {d}", bLang: "Langage", bAct: "Décision de taux", bDis: "Voix dissidentes", assess: "Analyse", voteT: "Vote {v}", unanS: "Unanimité, aucune voix dissidente.",
+  copy: "Copier la synthèse", copied: "Copié", copyFail: "Copie impossible",
+  calib: "Le dictionnaire a été conçu à partir des communiqués de la Fed. Pour la {b}, le score n'est qu'une indication approximative.",
+  aiT: "Analyse IA", aiD: "Un modèle de langage compare les deux communiqués et explique les changements, y compris leurs effets sur les marchés.", aiGo: "Générer l'analyse",
+  aiRun: "Analyse en cours, environ 20 secondes …", aiNA: "L'analyse IA n'est pas disponible dans cette vue.", aiNG: "L'analyse IA n'a pas été autorisée.", aiRL: "Trop de requêtes pour le moment. Veuillez réessayer dans une minute.", aiFail: "L'analyse n'a pas abouti. Veuillez réessayer.",
+  aiTone: "Ton IA", aiChg: "Principaux changements", aiMk: "Réaction de marché typique", aiOut: "Perspectives", aiDisc: "Généré par IA, ne constitue pas un conseil en investissement.",
+  aiLang: "Rédige en français, de manière factuelle et précise, sans tirets.",
+  dotsT: "Projections de taux du FOMC", dotsS: "Médiane des projections des membres du FOMC pour le taux directeur en fin d'année, milieu de la fourchette cible.", dotsH: "Évolution depuis septembre",
+  dotsP1: "En médiane, les membres du FOMC anticipent un taux directeur de 4,6 % fin 2027. Par rapport à la fourchette actuelle de 4,00 à 4,25 % (milieu 4,125 %), cela correspond à environ deux hausses supplémentaires de 25 pb. En septembre, la médiane pour 2027 était encore de 4,1 %, en juin de 3,6 %.",
+  dotsP2: "L'estimation de long terme a aussi été relevée, de 3,2 % à 3,4 %. La médiane de l'inflation PCE s'établit à 3,7 % pour 2026 et à 2,4 % pour 2027.",
+  dotsSrc: "Source : Summary of Economic Projections de la Fed des 17 juin, 16 septembre et 9 décembre 2026.",
+  dJun: "juin 2026", dSep: "sept. 2026", dDec: "déc. 2026", dLR: "Long terme", dNow: "actuel 4,125",
+  btT: "Backtest du score de ton, 2011 à 2026", btS: "130 communiqués du FOMC et la réaction du taux à 2 ans du Trésor le jour de la décision.",
+  btHist: "Score de ton de la Fed depuis 2011", btExt: "dictionnaire étendu", btScat: "Variation du ton et réaction des taux", btL1: "2011 à nov. 2025", btL2: "dès déc. 2025 (données de développement)",
+  btAx: "Variation du ton par rapport à la réunion précédente", btNote: "Axe vertical en points de base, hors les trois réunions d'urgence de mars 2020. Droite issue de la régression avec contrôle du mouvement de taux.",
+  f1: "R², part expliquée de la variation des taux", f2: "Direction correcte (72 réunions)", f3: "Variation des taux par point de score, p = 0,054", f4: "2011 à 2024 uniquement",
+  btP1: "Lorsque le ton devient plus restrictif, le taux à 2 ans augmente légèrement en moyenne. L'effet est faible et repose sur les communiqués à partir de décembre 2025, sur lesquels le dictionnaire a été développé. Sur la seule période 2011 à 2024, il n'est pas statistiquement significatif. Aucun lien n'apparaît pour le taux à 10 ans ni pour l'ETF immobilier VNQ.",
+  btP2: "Le score sert donc à lire et à comparer les communiqués, pas de signal de trading. Une véritable prévision nécessiterait les anticipations du marché avant la réunion, par exemple via les contrats à terme sur les fed funds.",
+  btSrc: "Données de federalreserve.gov, home.treasury.gov et Yahoo Finance (VNQ). Régression avec erreurs types de Newey-West.",
+  ownT: "Analyser un communiqué", ownS: "Collez un texte en anglais de n'importe quelle banque centrale, par exemple un projet ou un discours. Il est comparé au dernier communiqué de la Fed.", ownPh: "Collez le communiqué ici …",
+  ownGo: "Évaluer", ownAi: "Analyse IA", ownDemo: "Charger un exemple", ownEmpty: "Collez un texte puis choisissez Évaluer.", ownScore: "Score de langage", ownDiff: "Différences avec le communiqué de la Fed du {d}", ownN: "{n} passages",
+  methT: "Méthodologie", m1T: "Calcul du score de ton", m1: "Le score va de −100 (très accommodant) à +100 (très restrictif). Il combine le langage (50 %), la décision de taux (30 %, hausse +100, statu quo 0, baisse −100) et les voix dissidentes (20 %, ±34 chacune, plafonnées à ±100). Pour le langage, le moniteur recherche des formulations pondérées et normalise la somme par tanh. Les paragraphes de vote et le mouvement de taux lui-même n'y sont pas pris en compte.",
+  m2T: "Le backtest en détail", m2: "Le test mesure la variation des taux du Trésor à 2 et 10 ans et de l'ETF immobilier VNQ entre la clôture de la veille et celle du jour de décision. Elle est expliquée par la variation du ton par rapport à la réunion précédente et par le mouvement de taux (MCO, erreurs types de Newey-West avec un retard). Le dictionnaire de base a été développé sur les neuf communiqués de décembre 2025 à décembre 2026 et complété au préalable par 31 formulations historiques comme « extended period ». Tous les résultats, y compris non significatifs, sont documentés.",
+  m3T: "Formulations et pondérations", m4T: "Limites et mises à jour", m4: "Le moniteur contient {nf} communiqués de la Fed ({f0} à {f1}) ainsi que les décisions 2026 de la BCE ({ne}) et de la BNS ({ns}). Après chaque réunion du FOMC, le nouveau communiqué est ajouté automatiquement le soir même, la BCE et la BNS sont mises à jour manuellement. Le dictionnaire est volontairement simple. Le moniteur fournit des informations et non des conseils en investissement.",
+  foot: "Sources", footD: "Communiqués dans leur version originale anglaise. Scores et analyses par le Moniteur des banques centrales. Ne constitue pas un conseil en investissement.",
+  tipTone: "De −100 (très accommodant) à +100 (très restrictif), calculé à partir du langage, de la décision de taux et des voix dissidentes.", tipDots: "Chaque membre du FOMC indique chaque trimestre où il voit le taux directeur en fin d'année. La médiane est affichée."
+ }
+};
+const BANKTXT = {
+ fed: {de: {short: "Fed", art: "Die Fed", full: "Federal Reserve · FOMC", rate: "Leitzins (Zielband)", rateArt: "den Leitzins", gen: "Fed"},
+       en: {short: "Fed", art: "The Fed", full: "Federal Reserve · FOMC", rate: "Policy rate (target range)", rateArt: "its policy rate", gen: "Fed"},
+       fr: {short: "Fed", art: "La Fed", full: "Réserve fédérale · FOMC", rate: "Taux directeur (fourchette cible)", rateArt: "son taux directeur", gen: "Fed"}},
+ ecb: {de: {short: "EZB", art: "Die EZB", full: "Europäische Zentralbank · EZB-Rat", rate: "Einlagesatz", rateArt: "den Einlagesatz", gen: "EZB"},
+       en: {short: "ECB", art: "The ECB", full: "European Central Bank · Governing Council", rate: "Deposit facility rate", rateArt: "its deposit rate", gen: "ECB"},
+       fr: {short: "BCE", art: "La BCE", full: "Banque centrale européenne · Conseil des gouverneurs", rate: "Taux de la facilité de dépôt", rateArt: "son taux de dépôt", gen: "BCE"}},
+ snb: {de: {short: "SNB", art: "Die SNB", full: "Schweizerische Nationalbank · Direktorium", rate: "SNB-Leitzins", rateArt: "den Leitzins", gen: "SNB"},
+       en: {short: "SNB", art: "The SNB", full: "Swiss National Bank · Governing Board", rate: "SNB policy rate", rateArt: "its policy rate", gen: "SNB"},
+       fr: {short: "BNS", art: "La BNS", full: "Banque nationale suisse · Direction générale", rate: "Taux directeur de la BNS", rateArt: "son taux directeur", gen: "BNS"}}
+};
+const MARKETS = {
+ fed: {de: ["US-Staatsanleihen", "US-Aktien", "US-Dollar", "REITs"], en: ["US Treasuries", "US equities", "US dollar", "REITs"], fr: ["Bons du Trésor américain", "Actions américaines", "Dollar américain", "REIT"]},
+ ecb: {de: ["Bundesanleihen", "Aktien Eurozone", "Euro", "Immobilienaktien"], en: ["Bunds", "Euro area equities", "Euro", "Real estate stocks"], fr: ["Bunds", "Actions de la zone euro", "Euro", "Foncières cotées"]},
+ snb: {de: ["Eidgenossen", "SMI", "Schweizer Franken", "Immobilienfonds"], en: ["Swiss government bonds", "SMI", "Swiss franc", "Swiss real estate funds"], fr: ["Obligations de la Confédération", "SMI", "Franc suisse", "Fonds immobiliers suisses"]},
+ own: {de: ["Staatsanleihen", "Aktien", "Währung", "Immobilienwerte"], en: ["Government bonds", "Equities", "Currency", "Real estate"], fr: ["Obligations d'État", "Actions", "Devise", "Immobilier"]}
+};
+const MON = {de: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"], en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]};
+const NEXTTXT = {
+ ecb: {de: "4. Februar 2027", en: "4 February 2027", fr: "4 février 2027"},
+ snb: {de: "18. März 2027", en: "18 March 2027", fr: "18 mars 2027"}
+};
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => s.replace(/[‑–]/g, "-");
+const isMeta = p => /^Voting|^The Federal Open Market Committee approved/.test(p);
+let lang = "de";
+try { const l = localStorage.getItem("cbm-lang"); if (l && I[l]) lang = l; } catch {}
+const T = (k, v = {}) => String(I[lang][k] ?? I.de[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+const fmt = (n, k = 2) => { const s = n.toFixed(k); return lang === "en" ? s : s.replace(".", ","); };
+const pct = (n, k = 2) => fmt(n, k) + (lang === "en" ? "%" : "\u00a0%");
+const sg = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n);
+const fdate = id => { const y = id.slice(0, 4), m = +id.slice(4, 6) - 1, d = +id.slice(6); return lang === "de" ? `${id.slice(6)}.${id.slice(4, 6)}.${y}` : `${d} ${MON[lang][m]} ${y}`; };
+const shortD = id => `${MON[lang][+id.slice(4, 6) - 1]} ${id.slice(2, 4)}`;
+
+const BANKS = {
+ fed: {M, lex: LEX, band: true, votes: true, calib: true},
+ ecb: {M: ECB, lex: LEX.concat(CB_LEX), band: false, votes: false, calib: false},
+ snb: {M: SNB, lex: LEX.concat(CB_LEX), band: false, votes: false, calib: false}
+};
+const BT_ = () => BANKTXT[bank][lang];
+
+function lexScore(text, lex){
+ const low = norm(text).toLowerCase();
+ let sum = 0; const hits = [];
+ for (const [ph, w] of lex){
+  let n = 0, i = 0;
+  while ((i = low.indexOf(ph, i)) !== -1){ n++; i += ph.length; }
+  if (n){ sum += n * w; hits.push([ph, w, n]); }
+ }
+ return {sum, tone: Math.round(100 * Math.tanh(sum / 8)), hits};
+}
+function score(m, lex){
+ const lx = lexScore(m.t.filter(p => !isMeta(p)).join(" "), lex);
+ const act = Math.sign(m.ch) * 100;
+ const dis = Math.max(-100, Math.min(100, m.dis.reduce((a, x) => a + x[1], 0) * 34));
+ return {lx, act, dis, total: Math.round(0.5 * lx.tone + 0.3 * act + 0.2 * dis)};
+}
+for (const b of Object.values(BANKS)) b.M.forEach(m => m.s = score(m, b.lex));
+const lab = v => I[lang].lab[v >= 40 ? 0 : v >= 12 ? 1 : v > -12 ? 2 : v > -40 ? 3 : 4];
+const cls = v => v >= 12 ? "h" : v <= -12 ? "d" : "n";
+const col = v => v >= 12 ? "var(--hawk)" : v <= -12 ? "var(--dove)" : "var(--neu)";
+const bp = n => sg(n) + " " + T("unitBp");
+const dec = m => m.ch > 0 ? T("stepUp") + " " + bp(m.ch) : m.ch < 0 ? T("stepDown") + " " + bp(m.ch) : T("stepHold");
+const cm = m => lang === "de" ? m.c : (m["c_" + lang] || (TR[bank + m.id] || {})[lang] || m.c);
+const delta = d => d === 0 ? T("unchanged") : T("pts", {n: sg(d)});
+
+function gauge(v){
+ const cx = 60, cy = 58, r = 46, pt = a => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+ const seg = [[-100,-40,"var(--dove)"],[-40,-12,"color-mix(in srgb,var(--dove) 55%,transparent)"],[-12,12,"var(--neu)"],[12,40,"color-mix(in srgb,var(--hawk) 55%,transparent)"],[40,100,"var(--hawk)"]];
+ const ang = x => Math.PI * (1 - (x + 100) / 200);
+ let s = "";
+ for (const [a, b, c] of seg){ const [x1, y1] = pt(ang(a) - 0.015), [x2, y2] = pt(ang(b) + 0.015); s += `<path d="M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="9"/>`; }
+ const nx = cx + (r - 14) * Math.cos(ang(v)), ny = cy - (r - 14) * Math.sin(ang(v));
+ s += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/>`;
+ return `<svg viewBox="0 0 120 68" role="img" aria-label="${esc(T("kTone"))} ${v}, ${esc(lab(v))}">${s}</svg>`;
+}
+
+/* State */
+let bank = "fed", BK = BANKS.fed, D = BK.M, LI = D.length - 1, B = LI, A = LI - 1, mode = "chg";
+const rate = m => BK.band ? `${fmt(m.lo)}–${pct(m.hi)}` : bank === "snb" && Number.isInteger(m.hi) ? pct(m.hi, 0) : pct(m.hi);
+const nextTxt = () => bank === "fed" ? (lang === "de" ? NEXT.d : `${NEXT.day.getDate()} ${MON[lang][NEXT.day.getMonth()]} ${NEXT.day.getFullYear()}`) : NEXTTXT[bank][lang];
+const nextDay = () => bank === "fed" ? NEXT.day : bank === "ecb" ? new Date(2027, 1, 4) : new Date(2027, 2, 18);
+
+function renderStatic(){
+ document.documentElement.lang = lang;
+ document.querySelectorAll("[data-i]").forEach(el => el.textContent = T(el.dataset.i));
+ $("own").placeholder = T("ownPh");
+ $("tipDots").dataset.tip = T("tipDots");
+ $("banks").setAttribute("aria-label", T("bankLbl")); $("langs").setAttribute("aria-label", T("langLbl"));
+ document.querySelectorAll("#banks button").forEach(b => { b.textContent = BANKTXT[b.dataset.b][lang].short; b.setAttribute("aria-selected", b.dataset.b === bank); });
+ document.querySelectorAll("#langs button").forEach(b => b.setAttribute("aria-selected", b.dataset.l === lang));
+ $("facts").innerHTML = [[fmt(0.07), T("f1")], [lang === "en" ? "51%" : "51\u00a0%", T("f2")], [fmt(0.066, 3) + " " + T("unitBp"), T("f3")], ["p = " + fmt(0.31), T("f4")]].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+ $("lex").innerHTML = LEX.slice().sort((a, b) => b[1] - a[1]).map(([p, w]) => `<li><b style="color:${col(w * 20)}">${sg(w)}</b>${esc(p)}</li>`).join("");
+ $("grenze").textContent = T("m4", {nf: M.length, f0: fdate(M[0].id), f1: fdate(M[M.length - 1].id), ne: ECB.length, ns: SNB.length});
+}
+
+function renderTop(){
+ const L = D[LI], P = D[LI - 1], bt = BT_();
+ const today = new Date(); today.setHours(0, 0, 0, 0);
+ const days = Math.round((nextDay() - today) / 864e5);
+ $("kicker").textContent = bt.full;
+ $("heroT").textContent = T(L.ch > 0 ? "heroHike" : L.ch < 0 ? "heroCut" : "heroHold", {art: bt.art, rate: bt.rateArt, v: rate(L).replace(/\u00a0/g, " ")});
+ $("heroS").textContent = T("heroSub", {d: fdate(L.id), vote: BK.votes ? T("heroVote", {v: L.vote}) : "", s: sg(L.s.total), lab: lab(L.s.total), delta: delta(L.s.total - P.s.total)});
+ const net = D.reduce((a, m) => a + m.ch, 0), up = D.filter(m => m.ch > 0).length, dn = D.filter(m => m.ch < 0).length;
+ const upT = up === 0 ? T("noHike") : up === 1 ? T("hike1") : T("hikes", {n: up}), dnT = dn === 0 ? T("noCut") : dn === 1 ? T("cut1") : T("cutsN", {n: dn});
+ $("kpis").innerHTML = `
+  <div class="card kpi"><div class="lbl">${esc(bt.rate)}</div><div class="big">${rate(L)}</div><span class="badge ${cls(L.ch * 1)}">${L.ch > 0 ? "▲ " + bp(L.ch) : L.ch < 0 ? "▼ " + bp(L.ch) : "■ " + T("unchanged")} · ${esc(fdate(L.id))}</span></div>
+  <div class="card kpi"><div class="lbl">${esc(T("kTone"))}<span class="info" tabindex="0" data-tip="${esc(T("tipTone"))}">?</span></div><div class="gwrap">${gauge(L.s.total)}<div><div class="big" style="color:${col(L.s.total)}">${sg(L.s.total)}</div><span class="small">${esc(lab(L.s.total))}, ${esc(T("prevS", {s: sg(P.s.total)}))}</span></div></div></div>
+  <div class="card kpi"><div class="lbl">${esc(BK.votes ? T("kVote") : T("kSteps"))}</div><div class="big">${BK.votes ? esc(L.vote) : esc(bp(net))}</div><span class="small">${esc(BK.votes ? (L.dis.length ? T("dissN", {n: L.dis.length}) : T("unan")) : upT + ", " + dnT + ". " + T("noVotes") + ".")}</span></div>
+  <div class="card kpi"><div class="lbl">${esc(T("kNext"))}</div><div class="big">${esc(days > 0 ? T("inDays", {n: days}) : T("today"))}</div><span class="small">${esc(nextTxt())}</span></div>`;
+ $("stand").textContent = bt.short + " · " + T("dataTo", {d: fdate(L.id)});
+ $("chartT").textContent = T("chartT", {rate: bt.rate});
+ $("selA").innerHTML = D.map((m, i) => `<option value="${i}">${esc(fdate(m.id))}</option>`).join("");
+ $("chips").innerHTML = D.map((m, i) => `<button class="chip" type="button" data-i-x="${i}" aria-pressed="false"><b>${esc(fdate(m.id))}</b><span>${m.ch > 0 ? "▲" : m.ch < 0 ? "▼" : "■"} ${esc(dec(m))}</span><br><span style="color:${col(m.s.total)};font-weight:600">${esc(T("kTone"))} ${sg(m.s.total)}</span></button>`).join("");
+ $("calib").hidden = BK.calib; $("calib").textContent = T("calib", {b: bt.gen});
+ document.body.dataset.bank = bank;
+}
+$("chips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) pick(+c.dataset.iX, true); });
+
+/* Diff */
+function diff(a, b){
+ const n = a.length, m = b.length, Tb = Array.from({length: n + 1}, () => new Int16Array(m + 1));
+ for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) Tb[i][j] = a[i] === b[j] ? Tb[i+1][j+1] + 1 : Math.max(Tb[i+1][j], Tb[i][j+1]);
+ const r = []; let i = 0, j = 0;
+ while (i < n && j < m){ if (a[i] === b[j]){ r.push([0, a[i]]); i++; j++; } else if (Tb[i+1][j] >= Tb[i][j+1]) r.push([-1, a[i++]]); else r.push([1, b[j++]]); }
+ while (i < n) r.push([-1, a[i++]]); while (j < m) r.push([1, b[j++]]);
+ return r;
+}
+function sentences(paras){
+ const out = [];
+ paras.forEach(p => { p = norm(p).trim(); if (isMeta(p)) out.push(p); else p.split(/(?<=\.)\s+(?=[A-Z])/).forEach(x => out.push(x.trim())); });
+ return out.filter(Boolean);
+}
+const words = s => new Set(s.toLowerCase().replace(/[^a-z0-9% ]/g, " ").split(/\s+/).filter(w => w.length > 2));
+const sim = (a, b) => { const A = words(a), B = words(b); let k = 0; A.forEach(w => B.has(w) && k++); return k / Math.max(1, Math.min(A.size, B.size)); };
+const hsh = s => { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; return x.toString(36); };
+function changes(pa, pb){
+ const ops = diff(sentences(pa), sentences(pb)), out = []; let rem = [], add = [];
+ const flush = () => {
+  const used = new Set(), pairs = [];
+  rem.forEach(r => { let best = -1, bs = 0.5; add.forEach((x, j) => { if (!used.has(j)) { const v = sim(r, x); if (v > bs) { bs = v; best = j; } } }); if (best >= 0) { used.add(best); pairs.push([r, add[best], best]); } else pairs.push([r, "", 1e9]); });
+  add.forEach((x, j) => { if (!used.has(j)) pairs.push(["", x, j]); });
+  pairs.sort((p, q) => p[2] - q[2]).forEach(p => out.push([p[0], p[1]]));
+  rem = []; add = [];
+ };
+ for (const [t, s] of ops){ if (t === 0) flush(); else if (t < 0) rem.push(s); else add.push(s); }
+ flush();
+ return out;
+}
+function wordPair(a, b){
+ const ops = diff(a.split(/\s+/).filter(Boolean), b.split(/\s+/).filter(Boolean));
+ const old = [], nu = [];
+ for (const [t, w] of ops){ if (t <= 0) old.push(t ? `<del>${esc(w)}</del>` : esc(w)); if (t >= 0) nu.push(t ? `<ins>${esc(w)}</ins>` : esc(w)); }
+ return [old.join(" ").replace(/<\/del> <del>/g, " "), nu.join(" ").replace(/<\/ins> <ins>/g, " ")];
+}
+function card([a, b], tag){
+ const kind = !a ? T("kAdd") : !b ? T("kDel") : T("kRev");
+ const [o, n] = wordPair(a, b);
+ return `<div class="chg"><div class="top"><span class="lbl">${esc(kind)}</span>${tag}</div>${a ? `<div class="row"><span class="k">${esc(T("rBefore"))}</span><span class="old">${o}</span></div>` : ""}${b ? `<div class="row"><span class="k">${esc(T("rNew"))}</span><span>${n}</span></div>` : ""}</div>`;
+}
+const keyTag = k => k === "h" ? `<span class="badge h">${esc(T("tagUp"))}</span>` : k === "d" ? `<span class="badge d">${esc(T("tagDown"))}</span>` : k === "v" ? `<span class="badge n">${esc(T("tagVote"))}</span>` : `<span class="badge n">${esc(T("tagKeyN"))}</span>`;
+function curatedCards(pa, pb){
+ const list = changes(pa, pb);
+ if (!list.length) return [0, 0, `<div class="empty">${esc(T("empty"))}</div>`];
+ const key = [], minor = [];
+ list.forEach(p => { const k = KEY[hsh(p[0] + "\u0001" + p[1])]; (k ? key : minor).push([p, k]); });
+ let html = key.map(([p, k]) => card(p, keyTag(k))).join("");
+ if (minor.length) html += `<details class="minor"><summary>${esc(T("minorT", {n: minor.length}))}</summary>${minor.map(([p]) => card(p, "")).join("")}</details>`;
+ return [list.length, key.length, html];
+}
+function changeCards(pa, pb, lex){
+ const list = changes(pa, pb);
+ if (!list.length) return [0, `<div class="empty">${esc(T("empty"))}</div>`];
+ return [list.length, list.map(([a, b]) => {
+  const meta = isMeta(a) || isMeta(b);
+  const d = lexScore(b, lex).sum - lexScore(a, lex).sum;
+  const tag = meta ? `<span class="badge n">${esc(T("tagVote"))}</span>` : d > 0 ? `<span class="badge h">${esc(T("tagUp"))}</span>` : d < 0 ? `<span class="badge d">${esc(T("tagDown"))}</span>` : `<span class="badge n">${esc(T("tagNone"))}</span>`;
+  const kind = !a ? T("kAdd") : !b ? T("kDel") : T("kRev");
+  const [o, n] = wordPair(a, b);
+  return `<div class="chg"><div class="top"><span class="lbl">${esc(kind)}</span>${tag}</div>${a ? `<div class="row"><span class="k">${esc(T("rBefore"))}</span><span class="old">${o}</span></div>` : ""}${b ? `<div class="row"><span class="k">${esc(T("rNew"))}</span><span>${n}</span></div>` : ""}</div>`;
+ }).join("")];
+}
+const lexRe = lex => lex.slice().sort((a, b) => b[0].length - a[0].length).map(([p, w]) => [new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), w]);
+function marked(p, lex){
+ let h = esc(norm(p));
+ for (const [re, w] of lexRe(lex)) h = h.replace(re, x => `<span class="sig ${w > 0 ? "h" : "d"}" title="${esc(w > 0 ? T("sigH") : T("sigD"))} ${sg(w)}">${x}</span>`);
+ return h;
+}
+
+/* Score card */
+function bar(name, v){
+ const left = v < 0 ? 50 + v / 2 : 50, w = Math.abs(v) / 2;
+ return `<div><span>${esc(name)}</span><span class="track"><i style="left:${left}%;width:${w}%;background:${col(v)}"></i></span><span>${sg(v)}</span></div>`;
+}
+function scoreCard(){
+ const b = D[B], a = D[A], s = b.s;
+ $("scoreCard").innerHTML = `
+  <div class="lbl">${esc(T("scT"))} · ${esc(fdate(b.id))}</div>
+  <div class="scorebox">${gauge(s.total)}<div><div class="num" style="color:${col(s.total)}">${sg(s.total)}</div><span class="badge ${cls(s.total)}">${esc(lab(s.total))}</span><div class="small" style="margin-top:6px">${A === B ? "" : esc(T("vs", {delta: delta(s.total - a.s.total), d: fdate(a.id)}))}</div></div></div>
+  <div class="bars">${bar(T("bLang"), s.lx.tone)}${bar(T("bAct"), s.act)}${BK.votes ? bar(T("bDis"), s.dis) : ""}</div>
+  <h3 style="margin-top:16px">${esc(T("assess"))}</h3><p class="note">${esc(cm(b))}</p>
+  ${BK.votes ? `<h3 style="margin-top:16px">${esc(T("voteT", {v: b.vote}))}</h3>${b.dis.length ? `<ul class="dis">${b.dis.map(x => `<li><span>${esc(x[0])}</span><span class="badge ${x[1] > 0 ? "h" : "d"}">${x[1] > 0 ? "▲" : "▼"}</span></li>`).join("")}</ul>` : `<p class="small" style="margin:6px 0 0">${esc(T("unanS"))}</p>`}` : ""}
+  <div style="margin-top:16px"><button class="btn" id="copy" type="button">${esc(T("copy"))}</button><span class="copied" id="copied"></span></div>`;
+}
+
+/* Main view */
+function render(){
+ const a = D[A], b = D[B];
+ $("cmpTitle").textContent = T("cmpT", {d: fdate(b.id)});
+ $("cmpSub").textContent = BT_().full + " · " + dec(b) + " · " + BT_().rate + " " + rate(b).replace(/\u00a0/g, " ") + (BK.votes ? " · " + T("voteT", {v: b.vote}) : "");
+ $("selA").value = A;
+ $("prev").disabled = B === 0; $("next").disabled = B === LI;
+ $("tChg").setAttribute("aria-selected", mode === "chg"); $("tFull").setAttribute("aria-selected", mode === "full");
+ if (mode === "chg"){
+  if (A === B){ $("cnt").textContent = ""; $("view").innerHTML = `<div class="empty">${esc(T("first"))}</div>`; }
+  else if (CUR.has(bank + ":" + a.id + ">" + b.id)){
+   const [n, k, html] = curatedCards(a.t, b.t);
+   $("cnt").textContent = T("keyOf", {k, n, d: fdate(a.id)});
+   $("view").innerHTML = html;
+  } else {
+   const [n, html] = changeCards(a.t, b.t, BK.lex);
+   $("cnt").textContent = n === 1 ? T("nChg1", {d: fdate(a.id)}) : T("nChg", {n, d: fdate(a.id)});
+   $("view").innerHTML = `<p class="small" style="margin:0 0 12px">${esc(T("autoNote"))}</p>` + html;
+  }
+ } else {
+  $("cnt").innerHTML = `<span class="sig h">${esc(T("sigH"))}</span> &nbsp; <span class="sig d">${esc(T("sigD"))}</span>`;
+  $("view").innerHTML = '<div class="full">' + b.t.map(p => `<p>${marked(p, BK.lex)}</p>`).join("") + "</div>";
+ }
+ document.querySelectorAll(".chip").forEach(c => { c.setAttribute("aria-pressed", +c.dataset.iX === B); if (+c.dataset.iX === B) $("chips").scrollLeft = Math.max(0, c.offsetLeft - $("chips").clientWidth / 2); });
+ scoreCard();
+ $("aiOut").innerHTML = aiCache[lang + bank + A + "-" + B] || "";
+ draw();
+}
+function pick(i, scroll){
+ B = i; A = Math.max(0, i - 1); render();
+ if (scroll) $("vergleich").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+function setBank(k){
+ bank = k; BK = BANKS[k]; D = BK.M; LI = D.length - 1; B = LI; A = LI - 1;
+ renderStatic(); renderTop(); render();
+ try { history.replaceState(null, "", k === "fed" ? location.pathname + location.search : "#" + k); } catch {}
+}
+function setLang(l){
+ lang = l; try { localStorage.setItem("cbm-lang", l); } catch {}
+ renderStatic(); renderTop(); render(); drawDots(); drawHist(); drawScat(); own(true);
+}
+$("banks").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.b !== bank) setBank(b.dataset.b); });
+$("langs").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.l !== lang) setLang(b.dataset.l); });
+$("prev").addEventListener("click", () => B > 0 && pick(B - 1));
+$("next").addEventListener("click", () => B < LI && pick(B + 1));
+$("selA").addEventListener("change", e => { A = +e.target.value; render(); });
+$("tChg").addEventListener("click", () => { mode = "chg"; render(); });
+$("tFull").addEventListener("click", () => { mode = "full"; render(); });
+$("scoreCard").addEventListener("click", async e => {
+ if (e.target.id !== "copy") return;
+ const b = D[B], bt = BT_();
+ const txt = `${T("brand")} · ${bt.full}\n${T("cmpT", {d: fdate(b.id)})}\n${dec(b)}, ${bt.rate} ${rate(b).replace(/\u00a0/g, " ")}${BK.votes ? ", " + T("voteT", {v: b.vote}) : ""}\n${T("kTone")} ${sg(b.s.total)} (${lab(b.s.total)})\n${cm(b)}`;
+ try { await navigator.clipboard.writeText(txt); $("copied").textContent = T("copied"); } catch { $("copied").textContent = T("copyFail"); }
+});
+
+/* Rate and tone chart */
+const svg = $("chart"), tip = $("tip");
+function draw(){
+ const W = svg.clientWidth, H = 300, padL = 58, padR = 12, top = 24, rateH = 110, gap = 40, sH = 96;
+ if (!W) return;
+ const n = D.length, cw = (W - padL - padR) / n, x = i => padL + cw * i + cw / 2;
+ const rmin = Math.floor((Math.min(...D.map(m => m.lo)) - 0.25) * 2) / 2, rmax = Math.ceil((Math.max(...D.map(m => m.hi)) + 0.25) * 2) / 2, ry = v => top + rateH - (v - rmin) / (rmax - rmin) * rateH;
+ const s0 = top + rateH + gap + sH / 2, sy = v => s0 - v / 100 * (sH / 2);
+ let g = `<rect x="${padL + cw * B}" y="4" width="${cw}" height="${H - 4}" rx="8" fill="var(--soft)"/>`;
+ Array.from({length: Math.round((rmax - rmin) * 2) + 1}, (_, k) => rmin + k / 2).forEach(v => g += `<line x1="${padL}" x2="${W - padR}" y1="${ry(v)}" y2="${ry(v)}" stroke="var(--line)"/><text x="${padL - 10}" y="${ry(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${pct(v)}</text>`);
+ let path = "";
+ D.forEach((m, i) => { const xl = padL + cw * i; path += (i ? "L" : "M") + xl + " " + ry(m.hi) + "L" + (xl + cw) + " " + ry(m.hi); });
+ g += `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+ D.forEach((m, i) => { if (m.ch) g += `<text x="${x(i)}" y="${ry(m.hi) - 8}" text-anchor="middle" font-size="12" font-weight="600" fill="${m.ch > 0 ? "var(--hawk)" : "var(--dove)"}">${esc(bp(m.ch))}</text>`; });
+ g += `<text x="${padL - 10}" y="${top + rateH + gap - 8}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(T("toneAx"))}</text><line x1="${padL}" x2="${W - padR}" y1="${s0}" y2="${s0}" stroke="var(--neu)"/>`;
+ D.forEach((m, i) => {
+  const v = m.s.total, bw = Math.min(30, cw * 0.5), y0 = Math.min(sy(v), s0), h = Math.max(2, Math.abs(sy(v) - s0));
+  g += `<g class="m" data-i-x="${i}"><rect x="${padL + cw * i}" y="4" width="${cw}" height="${H - 4}" fill="transparent"/><rect x="${x(i) - bw / 2}" y="${y0}" width="${bw}" height="${h}" rx="3" fill="${col(v)}"/><text x="${x(i)}" y="${v >= 0 ? y0 - 6 : y0 + h + 14}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${sg(v)}</text><text x="${x(i)}" y="${H - 4}" text-anchor="middle" font-size="12" fill="${i === B ? "var(--ink)" : "var(--mute)"}" font-weight="${i === B ? 600 : 400}">${esc(cw < 56 ? MON[lang][+m.id.slice(4, 6) - 1].slice(0, 3) : shortD(m.id))}</text></g>`;
+ });
+ svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+ svg.innerHTML = g;
+}
+svg.addEventListener("click", e => { const g = e.target.closest(".m"); if (g) pick(+g.dataset.iX, true); });
+svg.addEventListener("mousemove", e => {
+ const g = e.target.closest(".m"); if (!g){ tip.style.opacity = 0; return; }
+ const m = D[+g.dataset.iX], r = svg.getBoundingClientRect();
+ tip.textContent = `${fdate(m.id)} · ${dec(m)} · ${T("kTone")} ${sg(m.s.total)}`;
+ tip.style.left = Math.min(Math.max(e.clientX - r.left + 12, 0), r.width - tip.offsetWidth) + "px"; tip.style.top = (e.clientY - r.top - 40) + "px"; tip.style.opacity = 1;
+});
+svg.addEventListener("mouseleave", () => tip.style.opacity = 0);
+const ro = new ResizeObserver(draw); ro.observe(svg);
+
+/* Dot plot */
+const dots = $("dots");
+function drawDots(){
+ const W = dots.clientWidth, H = 260, padL = 52, padR = 96, top = 20, bot = 30;
+ if (!W) return;
+ const cols = ["2026", "2027", "2028", "2029", T("dLR")], names = [T("dJun"), T("dSep"), T("dDec")];
+ const n = cols.length, cw = (W - padL - padR) / (n - 1), x = i => padL + cw * i;
+ const lo = 3, hi = 5, y = v => top + (hi - v) / (hi - lo) * (H - top - bot);
+ const styles = [["#b9bcc6", 1.5], ["#7c8190", 1.8], ["var(--hawk)", 2.8]];
+ let g = "";
+ for (let v = lo; v <= hi + 1e-9; v += 0.5) g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${pct(v, 1)}</text>`;
+ cols.forEach((c, i) => g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(c)}</text>`);
+ g += `<line x1="${padL}" x2="${W - padR}" y1="${y(4.125)}" y2="${y(4.125)}" stroke="var(--ink)" stroke-dasharray="3 4"/><text x="${W - padR + 6}" y="${y(4.125) + 4}" font-size="12" fill="var(--ink)">${esc(T("dNow"))}</text>`;
+ DOTS.rows.forEach(([, vals], k) => {
+  const [c, w] = styles[k];
+  const pts = vals.map((v, i) => v == null ? null : [x(i), y(v)]);
+  let d = ""; pts.forEach((p, i) => { if (p) d += (d && pts[i - 1] ? "L" : "M") + p[0] + " " + p[1]; });
+  g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>` + pts.map((p, i) => p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${k === 2 ? 4.5 : 3.5}" fill="${c}"><title>${esc(names[k])}, ${esc(cols[i])}: ${pct(vals[i], 1)}</title></circle>` : "").join("");
+  const last = pts[pts.length - 1];
+  g += `<text x="${last[0] + 8}" y="${last[1] + (k === 0 ? 12 : k === 1 ? 0 : -6)}" font-size="12" font-weight="${k === 2 ? 600 : 400}" fill="${k === 2 ? "var(--hawk)" : "var(--mute)"}">${esc(names[k])}</text>`;
+ });
+ g += `<text x="${x(1)}" y="${y(4.6) - 12}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--hawk)">${pct(4.6, 1)}</text>`;
+ dots.setAttribute("viewBox", `0 0 ${W} ${H}`);
+ dots.innerHTML = g;
+}
+const ro2 = new ResizeObserver(drawDots); ro2.observe(dots);
+
+/* Backtest charts */
+const hd = HIST.map(([id, t, r, d2]) => ({id, t, r, d2, dt: new Date(+id.slice(0, 4), +id.slice(4, 6) - 1, +id.slice(6))}));
+hd.forEach((h, i) => h.dtone = i ? h.t - hd[i - 1].t : null);
+const EMERG = new Set(["20200303", "20200315", "20200323"]), DEV = "20251210";
+const hist = $("hist"), scat = $("scat");
+function drawHist(){
+ const W = hist.clientWidth, H = 220, padL = 44, padR = 10, top = 12, bot = 26;
+ if (!W) return;
+ const t0 = hd[0].dt, t1 = hd[hd.length - 1].dt, x = d => padL + (d - t0) / (t1 - t0) * (W - padL - padR), y = v => top + (100 - v) / 200 * (H - top - bot);
+ let g = `<rect x="${padL}" y="${y(100)}" width="${W - padL - padR}" height="${y(0) - y(100)}" fill="color-mix(in srgb,var(--hawk) 6%,transparent)"/><rect x="${padL}" y="${y(0)}" width="${W - padL - padR}" height="${y(-100) - y(0)}" fill="color-mix(in srgb,var(--dove) 6%,transparent)"/>`;
+ [-100, -50, 0, 50, 100].forEach(v => g += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${sg(v)}</text>`);
+ g += `<line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--neu)"/>`;
+ for (let yr = 2012; yr <= 2026; yr += 2) g += `<text x="${x(new Date(yr, 0, 1))}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${yr}</text>`;
+ g += `<path d="${hd.map((h, i) => (i ? "L" : "M") + x(h.dt) + " " + y(h.t)).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`;
+ g += `<text x="${padL + 6}" y="${y(100) + 14}" font-size="12" fill="var(--hawk)">${esc(I[lang].lab[0])}</text><text x="${padL + 6}" y="${y(-100) - 6}" font-size="12" fill="var(--dove)">${esc(I[lang].lab[4])}</text>`;
+ hist.setAttribute("viewBox", `0 0 ${W} ${H}`); hist.innerHTML = g;
+}
+function drawScat(){
+ const W = scat.clientWidth, H = 220, padL = 40, padR = 10, top = 12, bot = 30;
+ if (!W) return;
+ const pts = hd.filter(h => h.dtone != null && !EMERG.has(h.id));
+ const x = v => padL + (v + 70) / 170 * (W - padL - padR), y = v => top + (20 - v) / 50 * (H - top - bot);
+ let g = "";
+ [-30, -20, -10, 0, 10, 20].forEach(v => g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`);
+ [-50, 0, 50, 100].forEach(v => g += `<text x="${x(v)}" y="${H - 14}" text-anchor="middle" font-size="12" fill="var(--mute)">${sg(v)}</text>`);
+ g += `<text x="${(padL + W - padR) / 2}" y="${H - 1}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(T("btAx"))}</text>`;
+ g += `<line x1="${x(0)}" x2="${x(0)}" y1="${top}" y2="${H - bot}" stroke="var(--neu)" stroke-width=".6"/>`;
+ pts.forEach(h => { const tt = `${fdate(h.id)}: ${sg(h.dtone)} · ${sg(h.d2)} ${T("unitBp")}`; g += h.id >= DEV ? `<rect x="${x(h.dtone) - 3.5}" y="${y(h.d2) - 3.5}" width="7" height="7" fill="none" stroke="var(--hawk)" stroke-width="1.3"><title>${esc(tt)}</title></rect>` : `<circle cx="${x(h.dtone)}" cy="${y(h.d2)}" r="3.2" fill="var(--acc)" fill-opacity=".6"><title>${esc(tt)}</title></circle>`; });
+ g += `<line x1="${x(-70)}" y1="${y(BT.a + BT.b * -70)}" x2="${x(100)}" y2="${y(BT.a + BT.b * 100)}" stroke="var(--ink)" stroke-width="1.8"/>`;
+ scat.setAttribute("viewBox", `0 0 ${W} ${H}`); scat.innerHTML = g;
+}
+const ro3 = new ResizeObserver(() => { drawHist(); drawScat(); }); ro3.observe(hist); ro3.observe(scat);
+
+/* AI */
+const aiCache = {};
+let samplerP = null;
+const getSampler = () => samplerP || (samplerP = window.claude?.use ? window.claude.use("sample").catch(() => null) : Promise.resolve(null));
+const FORMAT = mk => `Antworte ausschliesslich mit JSON in diesem Format:
+{"fazit": "2 bis 3 Sätze", "ton": Zahl von -100 (sehr locker) bis 100 (sehr restriktiv), "tonBegruendung": "1 Satz", "aenderungen": [{"thema": "kurzer Titel", "bedeutung": "1 bis 2 Sätze", "richtung": "hawkish" oder "dovish" oder "neutral"}], "maerkte": [${mk.map(m => `{"markt": "${m}", "einschaetzung": "1 Satz"}`).join(", ")}], "ausblick": "1 bis 2 Sätze"}
+Die Feldnamen bleiben wie angegeben, "richtung" verwendet genau einen der drei englischen Werte. Nenne bei "aenderungen" die 3 bis 5 wichtigsten. Bei "maerkte" beschreibst du die typische Reaktion, ohne Anlageempfehlung.
+${T("aiLang")} Alle Textfelder in dieser Sprache.`;
+function renderAI(r){
+ const arr = x => Array.isArray(x) ? x : [];
+ const t = Math.max(-100, Math.min(100, Math.round(+r.ton || 0)));
+ const ch = arr(r.aenderungen).slice(0, 6).map(c => { const d = String(c.richtung || "").toLowerCase(); const k = d.startsWith("hawk") ? "h" : d.startsWith("dov") ? "d" : "n"; return `<li><b>${esc(c.thema || "")} <span class="badge ${k}">${esc(k === "h" ? T("tagUp") : k === "d" ? T("tagDown") : T("tagNone"))}</span></b>${esc(c.bedeutung || "")}</li>`; }).join("");
+ const mk = arr(r.maerkte).slice(0, 6).map(c => `<li><b>${esc(c.markt || "")}</b>${esc(c.einschaetzung || "")}</li>`).join("");
+ return `<p><span class="badge ${cls(t)}">${esc(T("aiTone"))} ${sg(t)}, ${esc(lab(t))}</span></p><p>${esc(r.fazit || "")}</p>${r.tonBegruendung ? `<p class="small">${esc(r.tonBegruendung)}</p>` : ""}${ch ? `<h3 style="margin-top:12px">${esc(T("aiChg"))}</h3><ul>${ch}</ul>` : ""}${mk ? `<h3>${esc(T("aiMk"))}</h3><ul>${mk}</ul>` : ""}${r.ausblick ? `<h3>${esc(T("aiOut"))}</h3><p>${esc(r.ausblick)}</p>` : ""}<p class="small">${esc(T("aiDisc"))}</p>`;
+}
+async function runAI(btn, out, prompt, key){
+ btn.disabled = true; out.innerHTML = `<p class="small"><span class="spin"></span>${esc(T("aiRun"))}</p>`;
+ try {
+  const s = await getSampler();
+  if (!s){ out.innerHTML = `<p class="small">${esc(T("aiNA"))}</p>`; return; }
+  const r = await s.json(prompt, {modelTier: "default"});
+  const html = renderAI(r && typeof r === "object" ? r : {});
+  if (key) aiCache[key] = html;
+  out.innerHTML = html;
+ } catch (e){
+  out.innerHTML = `<p class="small">${esc(e && e.code === "not_granted" ? T("aiNG") : e && e.code === "rate_limited" ? T("aiRL") : T("aiFail"))}</p>`;
+ } finally { btn.disabled = false; }
+}
+$("aiGo").addEventListener("click", () => {
+ const a = D[A], b = D[B], bt = BANKTXT[bank].en, dl = m => m.dis.map(x => x[0] + " (" + x[2] + ")").join(", ") || "keine";
+ const prompt = `Du bist Analyst für Geldpolitik. Vergleiche zwei geldpolitische Mitteilungen von ${bt.full} und erkläre, was sich geändert hat und was das bedeutet.
+
+Vorherige Mitteilung vom ${a.id} (${bt.rate} ${a.lo === a.hi ? a.hi : a.lo + " bis " + a.hi} %${BK.votes ? ", Gegenstimmen " + dl(a) : ""}):
+${a.t.join("\n\n")}
+
+Neue Mitteilung vom ${b.id} (Änderung ${b.ch} Basispunkte, ${bt.rate} ${b.lo === b.hi ? b.hi : b.lo + " bis " + b.hi} %${BK.votes ? ", Abstimmung " + b.vote + ", Gegenstimmen " + dl(b) : ""}):
+${b.t.join("\n\n")}
+
+${FORMAT(MARKETS[bank][lang])}`;
+ runAI($("aiGo"), $("aiOut"), prompt, lang + bank + A + "-" + B);
+});
+
+/* Own text */
+const FL = M[M.length - 1];
+function own(keep){
+ const txt = $("own").value.trim();
+ if (!txt){ $("ownRes").innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(T("ownEmpty"))}</div>`; return; }
+ const prevAi = keep && $("ownAiOut") ? $("ownAiOut").innerHTML : "";
+ const lex = LEX.concat(CB_LEX), r = lexScore(txt, lex), paras = txt.split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
+ const [n, html] = changeCards(FL.t.filter(p => !isMeta(p)), paras, lex);
+ $("ownRes").innerHTML = `<div class="card"><div class="lbl">${esc(T("ownScore"))}</div><div class="scorebox">${gauge(r.tone)}<div><div class="num" style="color:${col(r.tone)}">${sg(r.tone)}</div><span class="badge ${cls(r.tone)}">${esc(lab(r.tone))}</span><div class="small" style="margin-top:6px">Fed ${esc(fdate(FL.id))}: ${sg(FL.s.lx.tone)}</div></div></div><div class="ai"><div class="out" id="ownAiOut" aria-live="polite">${prevAi}</div></div></div>
+  <div class="card"><div class="mhead"><h3>${esc(T("ownDiff", {d: fdate(FL.id)}))}</h3><span class="small">${esc(T("ownN", {n}))}</span></div>${html}</div>`;
+}
+$("ownGo").addEventListener("click", () => own());
+$("ownDemo").addEventListener("click", () => { $("own").value = ECB[ECB.length - 1].t.join("\n\n"); own(); });
+$("ownAi").addEventListener("click", () => {
+ if (!$("own").value.trim()){ own(); return; }
+ own();
+ const prompt = `Du bist Analyst für Geldpolitik. Bewerte das folgende Notenbank-Statement und vergleiche es mit dem letzten Statement der US-Notenbank (FOMC).
+
+Referenz, FOMC-Statement vom ${FL.id}:
+${FL.t.join("\n\n")}
+
+Zu bewertendes Statement:
+${$("own").value.trim().slice(0, 12000)}
+
+${FORMAT(MARKETS.own[lang])}`;
+ runAI($("ownAi"), $("ownAiOut"), prompt, null);
+});
+
+const start = (location.hash || "").slice(1);
+setBank(start === "ecb" || start === "snb" ? start : "fed");
+own();
+
+}
+</script>
+
+</body>
+</html>
